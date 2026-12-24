@@ -17,9 +17,12 @@ import {
   type Sources,
 } from "./timeline";
 import { defaults } from "./AudioTools";
+import { fromAgent } from "./workflow";
 
 // Native discovery validates required fields and types before a job can enter this queue.
 type Args = {
+  definition?: string;
+  template?: string;
   title: string;
   screenplay: string;
   cast?: Record<string, number>;
@@ -76,11 +79,11 @@ export const action = <T = void>(
   id = 0,
   value: unknown = null,
 ) => invoke<T>("agent_action", { action, id, value });
-const save = (document: Timeline, revision: string | null = null) =>
+export const save = (document: Timeline, revision: string | null = null) =>
   invoke("timeline_save", { document, revision });
 const decode = (bytes: ArrayBuffer) =>
   new OfflineAudioContext(2, 1, 48000).decodeAudioData(bytes);
-const effect = (prompt: string, seconds = 3, seed = 123) =>
+export const effect = (prompt: string, seconds = 3, seed = 123) =>
   invoke<number>("generate", {
     settings: {
       prompt,
@@ -93,7 +96,7 @@ const effect = (prompt: string, seconds = 3, seed = 123) =>
     },
     tags: "Agent",
   });
-async function speech(
+export async function speech(
   text: string,
   id?: number,
   speaker = "Narrator",
@@ -114,7 +117,7 @@ async function speech(
     lines: segments(input, voice?.profile.seed ?? characterSeed(speaker)),
   });
 }
-async function insert(
+export async function insert(
   t: Timeline,
   trackId: string,
   kind: string,
@@ -128,10 +131,7 @@ async function insert(
     start < 0
   )
     throw Error("Check track, kind and start time.");
-  const bytes =
-    kind === "speech"
-      ? await speechPreview(id)
-      : await preview(id, { fade_in: 0, fade_out: 0, crossfade: 0 });
+  const bytes = await takeBytes(kind, id);
   const buffer = await decode(bytes.slice(0));
   const key = uid(),
     length = Math.round(buffer.duration * 1000);
@@ -143,12 +143,21 @@ async function insert(
   t.clips.push(clip(trackId, key, name.slice(0, 100), start, length));
   return buffer;
 }
+export const takeBytes = (kind: string, id: number) =>
+  kind === "speech"
+    ? speechPreview(id)
+    : preview(id, { fade_in: 0, fade_out: 0, crossfade: 0 });
 type Progress = (n: number) => Promise<void>;
-async function render(
+export async function render(
   t: Timeline,
   id: number,
   stems: boolean,
   progress: Progress,
+  workflow?: {
+    item: number;
+    skip: number;
+    written: (path: string) => Promise<void>;
+  },
 ) {
   const buffers: Sources = new Map();
   for (const asset of new Set(t.clips.map((c) => c.asset))) {
@@ -169,14 +178,22 @@ async function render(
   if (!tracks.length) throw Error("No clips to export.");
   const files = [];
   for (const [i, row] of tracks.entries()) {
+    if (workflow && i < workflow.skip) continue;
     await progress(25 + Math.floor((i / tracks.length) * 70));
     const { bytes, peak } = wav(await bounce(t, buffers, row?.id));
-    const path = await invoke<string>("agent_write", bytes, {
-      headers: {
-        "x-job": String(id),
-        "x-track": String(row ? t.tracks.indexOf(row) + 1 : 0),
+    await progress(26 + Math.floor((i / tracks.length) * 70));
+    const path = await invoke<string>(
+      workflow ? "workflow_write" : "agent_write",
+      bytes,
+      {
+        headers: {
+          "x-item": String(workflow?.item ?? 0),
+          "x-job": String(id),
+          "x-track": String(row ? t.tracks.indexOf(row) + 1 : 0),
+        },
       },
-    });
+    );
+    await workflow?.written(path);
     files.push({ track: row?.name ?? "Mix", path, peak });
   }
   return files;
@@ -266,6 +283,13 @@ export async function executeJob(job: Job) {
   )
     await useVoices.getState().refresh();
   switch (method) {
+    case "audio.create_workflow":
+      return invoke("workflow_save", {
+        id: 0,
+        revision: 0,
+        definition: fromAgent(a),
+        checkpoint: null,
+      });
     case "audio.list_models":
       return {
         moss: !!data.moss,

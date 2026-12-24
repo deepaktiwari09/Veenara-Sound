@@ -21,6 +21,7 @@ import {
   PanelsTopLeft,
   Languages,
   Bot,
+  Workflow,
   PanelLeft,
   Plus,
   Settings,
@@ -45,6 +46,7 @@ import { Dialogue } from "./Dialogue";
 import { AudioEditor } from "./AudioEditor";
 import { Dubbing } from "./Dubbing";
 import { Agent } from "./Agent";
+import { WorkflowStudio } from "./WorkflowStudio";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
@@ -60,6 +62,7 @@ const routes = {
   "Audio Editor": PanelsTopLeft,
   "Dubbing Studio": Languages,
   Agent: Bot,
+  "Workflow Studio": Workflow,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -276,7 +279,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.12.0</span>
+          <span>v0.13.0</span>
         </div>
       </nav>
       <div className="body">
@@ -310,7 +313,9 @@ function App() {
                             ? "#Dubbing Studio"
                             : busy.startsWith("Agent")
                               ? "#Agent"
-                              : "#Models"
+                              : busy.startsWith("Workflow")
+                                ? "#Workflow Studio"
+                                : "#Models"
               }
             >
               {busy}
@@ -324,7 +329,7 @@ function App() {
         <main>
           <div
             className={
-              route === "Audio Editor"
+              route === "Audio Editor" || route === "Workflow Studio"
                 ? "content editor-page"
                 : route === "Sound Effects" ||
                     route === "Audio Tools" ||
@@ -492,6 +497,9 @@ function App() {
             </div>
             <div hidden={route !== "Agent"}>
               <Agent active={route === "Agent"} />
+            </div>
+            <div hidden={route !== "Workflow Studio"}>
+              <WorkflowStudio active={route === "Workflow Studio"} />
             </div>
             <div hidden={route !== "Speech Studio"}>
               <Speech active={route === "Speech Studio"} />

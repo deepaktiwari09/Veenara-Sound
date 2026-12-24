@@ -10,6 +10,7 @@ mod tools;
 mod transcript;
 mod translation;
 mod voices;
+mod workflows;
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
@@ -97,6 +98,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
     editor::init(&db)?;
     dubbing::init(&db)?;
     agent::init(&db)?;
+    workflows::init(&db)?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS screenplays(id TEXT PRIMARY KEY,title TEXT NOT NULL,document TEXT NOT NULL,updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS transcripts(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, document TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     Ok(db)
@@ -370,6 +372,12 @@ pub fn run() {
             agent::agent_action,
             agent::agent_write,
             agent::agent_connect,
+            workflows::workflow_list,
+            workflows::workflow_open,
+            workflows::workflow_save,
+            workflows::workflow_delete,
+            workflows::workflow_export,
+            workflows::workflow_write,
             preference,
             save_project,
             disconnect,

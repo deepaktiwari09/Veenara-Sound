@@ -2,6 +2,17 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Workflow Studio
+
+1. Start with **Screenplay to mix & stems**, **Dialogue mix** or **Effects reel**. Edit the screenplay using `NAME (emotion): text`, `SCENE 01` and `[SFX: prompt]`. Add batch items or replace the batch with UTF-8 TXT/Markdown files. Give each input a timeline title. Limits: 32 items, 128 cues per item, 16 tracks and five minutes per timeline.
+2. Choose voices in **Shared settings**. Names match across the batch. **Link existing takes** uses Speech Studio and Sound Effects library IDs instead of generating those cues. Editing screenplay text clears that input's links. Unlinked lines use Drama-3; unlinked SFX use MOSS. Use the full template for mixed content: the dialogue and effects templates only process their respective cue types.
+3. Select a node to edit **Wait for** dependencies or its **Run** condition. Drag a grip, use arrow keys or click the direction buttons. Layout does not determine execution order. Add a node after the selection or remove one to reconnect its neighbors. Each stage can appear once. Studio rejects cycles and missing prerequisites. Conditional branches can run only for dialogue, effects or multiple characters. Skipped nodes settle their dependencies; arrangement uses available takes.
+4. **Run one step** executes the next pending node. **Run batch** runs serially. Studio checkpoints each completed node, take, normalization measurement and output file in SQLite. **Stop** or fix a missing model, then reopen the saved preset and **Resume batch**. Editing one input resets that item's progress; changing the graph or shared settings resets all progress. **Run from start** creates fresh outputs. Completed audio and timelines remain available.
+5. Peak normalization sets editable clip gain up to 200%. Arrangement creates a project in **Audio Editor**, with scene markers and a snapshot. Mix and populated stem exports are stereo 48 kHz PCM16 WAV in `Workflow exports/Workflow-<id>/Item-<number>` under the workspace. Existing files are preserved.
+6. **Save preset** stores the graph, settings and batch. **Save copy** starts with no checkpoints. JSON exports contain the v1 definition, including scripts and local library IDs, without checkpoint state or media. Import a JSON file up to 1 MiB and check local assignments before running.
+
+Agents can submit `audio.create_workflow` with `title`, `template` (`full`, `dialogue` or `effects`), `screenplay`, `cast` and `takes`, or supply `title` and a `definition` string containing a complete exported graph. Approval saves a preset for review; start it from Workflow Studio.
+
 ## Agent Intelligence
 
 Open **Agent** for local requests, connection settings, pending approvals and recent activity. Select a tool, inspect its input schema, edit the JSON and choose **Queue for review**. Review the arguments and select **Approve** or **Reject**. One job runs at a time. Generation uses the same local models as the desktop studios. Completed cues remain in the Audio Editor if a later cue fails. Use **Mark interrupted** for a job left running after a crash.
@@ -25,7 +36,7 @@ Direct JSON-RPC example (one line per request):
 
 Replace voice IDs with those from `audio.list_voices`, or omit `cast` for seeded voices. Optional `takes` supplies one library ID per cue, in order (speech for lines, effects for SFX, `0` to generate). Approval builds a new timeline with a lane per speaker, SFX, scene markers and a snapshot. Limit: 128 cues, 16 tracks, five minutes. **Audio Editor** opens the saved timeline. Exports go to `Agent exports/Job-<id>` in the selected workspace as time-aligned 48 kHz stereo WAVs. `audio.export_mix` exports a mix by default or populated stems with `stems:true`.
 
-All 19 Studio tools return a pending job ID. `audio.list_jobs`, `audio.get_job_status` and `audio.cancel_job` operate directly. Pass `{"job":1}` with the returned ID to status or cancellation. For MCP progress notifications, supply `_meta.progressToken` in `tools/call` params and `wait` in status arguments (up to 30 seconds per call). Status includes the final result. `audio.get_system_status` lists timelines; `audio.open_project` returns track and clip IDs. Use `speech` or `effect` for `audio.add_clip` kind, milliseconds for times and 0–200 percent for clip gain.
+All 20 Studio tools return a pending job ID. `audio.list_jobs`, `audio.get_job_status` and `audio.cancel_job` operate directly. Pass `{"job":1}` with the returned ID to status or cancellation. For MCP progress notifications, supply `_meta.progressToken` in `tools/call` params and `wait` in status arguments (up to 30 seconds per call). Status includes the final result. `audio.get_system_status` lists timelines; `audio.open_project` returns track and clip IDs. Use `speech` or `effect` for `audio.add_clip` kind, milliseconds for times and 0–200 percent for clip gain.
 
 ### Local connections
 

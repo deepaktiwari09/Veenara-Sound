@@ -1,5 +1,11 @@
 # Audio Agent Studio
 
+## 0.13.0 — Workflow Studio
+
+- Build visual screenplay, dialogue and sound-effect workflows with conditional stages, dependency checks and batch inputs.
+- Save reusable presets, exchange workflow JSON and review agent-created workflows before running.
+- Resume from local checkpoints, arrange editable timelines and export normalized mixes and stems.
+
 ## 0.12.0 — Agent Intelligence
 
 - Expose 22 tools over local stdio MCP and JSON-RPC, with OpenCode V2 configuration and an opt-in client queue.

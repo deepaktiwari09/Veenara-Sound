@@ -29,6 +29,7 @@ const CATALOG:&[(&str,&str,&str)]=&[
  ("update_clip","Set clip start (ms), gain (percent) or track UUID.","project:s clip:s start:i? gain:i? track:s?"),
  ("apply_effect","Process a local file with normalize, reverse, compressor or denoise. Choose output in Studio.","path:s effect:s"),
  ("export_mix","Write a stereo WAV mix or separate stems into the workspace.","project:s stems:b?"),
+ ("create_workflow","Save an editable Workflow Studio preset without running it. Choose full, dialogue or effects. Optional definition is a complete v1 workflow JSON string, overriding the template.","title:s template:s? screenplay:s? cast:o? takes:a? definition:s?"),
  ("list_jobs","List recent external jobs.",""),
  ("get_job_status","Read job result. wait optionally watches progress for up to 30 seconds.","job:i wait:i?"),
  ("cancel_job","Cancel a pending or running job.","job:i"),
@@ -473,7 +474,7 @@ mod tests {
         )?;
         let reply: Value = serde_json::from_slice(&buf)?;
         assert_eq!(reply["id"], "abc");
-        assert_eq!(reply["result"]["tools"].as_array().unwrap().len(), 22);
+        assert_eq!(reply["result"]["tools"].as_array().unwrap().len(), 23);
         assert!(validate("audio.generate_speech", &json!({"text":"Hi","voice":"x"})).is_err());
         assert!(validate("audio.export_mix", &json!({"project":"p","path":"x"})).is_err());
         assert!(local_url("http://127.0.0.1:1234/mcp").is_ok());

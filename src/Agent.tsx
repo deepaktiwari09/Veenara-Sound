@@ -21,6 +21,13 @@ const example = {
   stems: true,
 };
 function template(t: Tool) {
+  if (t.name === "audio.create_workflow")
+    return pretty({
+      title: example.title,
+      template: "full",
+      screenplay: example.screenplay,
+      cast: {},
+    });
   if (t.name === "audio.generate_dialogue") return pretty(example);
   return pretty(
     Object.fromEntries(
