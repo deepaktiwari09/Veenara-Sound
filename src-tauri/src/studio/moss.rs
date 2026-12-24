@@ -7,6 +7,7 @@ use std::{
 };
 use tauri::Emitter;
 mod package;
+pub(super) use package::synthesize;
 use package::*;
 pub(super) use package::{destination, storage, Storage};
 
@@ -54,7 +55,7 @@ fn weights(root: &Path) -> PathBuf {
         root.to_owned()
     }
 }
-fn validate_external(root: &Path) -> Result<()> {
+pub(super) fn validate_external(root: &Path) -> Result<()> {
     ensure!(
         root.is_absolute() && root.is_dir(),
         "Choose the MOSS installation or model folder."
@@ -277,7 +278,8 @@ fn manage_package(state: &Studio, action: &str) -> Result<String> {
             }
             probe_runtime(&runtime)?;
             if action == "test" {
-                return test_generation(&root, &runtime, &state.data);
+                state.cancel.store(false, Ordering::Relaxed);
+                return test_generation(&root, &state.data, &state.cancel);
             }
             Ok(
                 "Both weights and six runtime files verified. OpenMOSS 0.3.0 startup check passed."

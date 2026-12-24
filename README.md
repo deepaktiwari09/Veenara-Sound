@@ -1,6 +1,14 @@
 # Audio Agent Studio
 
-Windows 11 x64 desktop alpha. [Scope and releases](SOW.md).
+Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
+
+## Sound Effects
+
+1. Connect the **full** MOSS installation or use managed setup. The playground needs both weights and the pinned Vulkan runtime. Allow at least 12 GiB of **available system RAM** before loading.
+2. Open **Sound Effects**. Describe one sound or enable **Batch** for one prompt per line. Set 1–30 seconds, 1–150 solver steps and guidance from 1 to 12. More steps take longer. Leave the seed blank for random variations, or specify the first seed; subsequent variations increment it.
+3. Generate up to four variations per prompt, with 32 total queued takes. One job runs at a time. Each verifies weights, starts a temporary local server and releases it after generation. Navigate freely, but keep the app open until the queue finishes. Closing cancels active generation and discards pending jobs.
+4. Select a saved take or assign two to A and B. Play from the waveform or the audio controls. **Edit** recalls the recipe; **Regenerate** runs one take with its saved seed. The library is shared across workspaces. Audio, settings, favorites and tags persist in `studio.sqlite`.
+5. Optional fades or loop blending apply to the current preview and export only. Loop blending shortens the clip by 100 ms and replaces fades. WAV is mono PCM16 at 48 kHz. MP3 export requires FFmpeg with libmp3lame on PATH. Select a destination in the native save dialog.
 
 ## Run from source
 
@@ -15,7 +23,7 @@ npm run tauri -- dev
 
 Build Windows installers with `npm run tauri -- build`. Find the MSI and NSIS setup EXE under `src-tauri/target/release/bundle`. Development builds are unsigned. Weights and inference runtimes are not bundled.
 
-## Alpha workflow
+## Workspace and Model Hub
 
 - Create a project under Documents → Audio Agent Studio, or choose another existing workspace in Settings. The app creates a new folder and stores project notes, paths and preferences in `studio.sqlite` under local app data (`io.github.deepaktiwari09.audioagentstudio`). Save notes before closing. Audio preview uses a selected file for this session; it does not copy or import it.
 - Settings → Manage models → Scan folder searches the selected tree to three levels for MOSS pairs and Drama-named GGUF candidates. Review the path and select Connect. Direct entry also works. MOSS accepts an installation root with `models/` and `runtime/` or just a directory with both [BF16 GGUF files](https://huggingface.co/ilintar/moss-soundeffect-gguf). Select the full installation for runtime tests. Drama-3 registration checks the GGUF header only.
@@ -23,6 +31,8 @@ Build Windows installers with `npm run tauri -- build`. Find the MSI and NSIS se
 - **Verify** hashes both weights and, when present, the server and five DLLs. The startup check runs `--help` in an isolated temporary folder. **Test generation** is separate: it loads the verified model on localhost and saves a three-second doorbell WAV under local app data. **Check for updates** compares upstream metadata to the pinned catalog; new versions require review before installation.
 - Hardware reports CPU features, graphics and VRAM when available, system driver DLLs, RAM, model drive space and FFmpeg PATH detection. Driver presence is not a GPU inference test.
 
-## Phase 1 release checks still required
+## Verification and limitations
 
-Exercise clean install, upgrades and uninstall in a fresh Windows environment. Validate full cold downloads, low-space recovery, end-to-end GPU generation and further hardware configurations. Automatic version upgrades, alternative runtimes and additional model adapters are not in this alpha.
+For the optional export test, set `MOSS_WAV` to a three-second 48 kHz mono PCM16 MOSS output and run `cargo test --manifest-path src-tauri/Cargo.toml --release export_existing_take -- --ignored`. This checks original preservation, fades, loop length and full FFmpeg decode of both export formats.
+
+Clean-machine installation, cold downloads, low-space recovery and other GPU configurations still need validation. Automatic upgrades, alternative runtimes and additional model adapters are future work.

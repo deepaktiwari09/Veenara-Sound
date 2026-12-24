@@ -236,14 +236,23 @@ pub(super) fn probe_runtime(runtime: &Path) -> Result<()> {
         std::thread::sleep(Duration::from_millis(50));
     }
 }
-pub(super) fn test_generation(root: &Path, runtime: &Path, data: &Path) -> Result<String> {
+pub(in crate::studio) fn synthesize(
+    root: &Path,
+    body: serde_json::Value,
+    cancel: &AtomicBool,
+) -> Result<Vec<u8>> {
+    let check = || -> Result<()> {
+        ensure!(!cancel.load(Ordering::Relaxed), "Generation canceled");
+        Ok(())
+    };
+    check()?;
     let mut sys = sysinfo::System::new();
     sys.refresh_memory();
     ensure!(
         sys.available_memory() >= 12 * 1024 * 1024 * 1024,
-        "Free at least 12 GiB of system RAM for this test."
+        "MOSS needs at least 12 GiB of available system RAM."
     );
-    let dir = isolated(runtime)?;
+    let dir = isolated(&runtime_dir(root))?;
     let port = std::net::TcpListener::bind("127.0.0.1:0")?
         .local_addr()?
         .port()
@@ -261,6 +270,7 @@ pub(super) fn test_generation(root: &Path, runtime: &Path, data: &Path) -> Resul
         .build()?;
     let start = Instant::now();
     loop {
+        check()?;
         ensure!(
             server.0.try_wait()?.is_none(),
             "OpenMOSS exited while loading. Check Vulkan drivers and available GPU memory."
@@ -279,11 +289,39 @@ pub(super) fn test_generation(root: &Path, runtime: &Path, data: &Path) -> Resul
         );
         std::thread::sleep(Duration::from_millis(350));
     }
-    let mut bytes = vec![];
-    client.post(format!("{base}/sfx")).timeout(Duration::from_secs(600))
-        .header("Content-Type","application/json")
-        .body(r#"{"prompt":"A two-tone doorbell chimes once in a quiet room.","seconds":3,"seed":124,"steps":100}"#)
-        .send()?.error_for_status()?.take(400000).read_to_end(&mut bytes)?;
+    let (tx, rx) = std::sync::mpsc::channel();
+    let request = move || -> Result<Vec<u8>> {
+        let mut bytes = vec![];
+        client
+            .post(format!("{base}/sfx"))
+            .timeout(Duration::from_secs(900))
+            .header("Content-Type", "application/json")
+            .body(body.to_string())
+            .send()?
+            .error_for_status()?
+            .take(3_000_000)
+            .read_to_end(&mut bytes)?;
+        Ok(bytes)
+    };
+    std::thread::spawn(move || {
+        let _ = tx.send(request());
+    });
+    // Returning early drops the owned server and unblocks the HTTP worker.
+    loop {
+        check()?;
+        match rx.recv_timeout(Duration::from_millis(150)) {
+            Ok(result) => return result,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+            Err(_) => anyhow::bail!("MOSS request stopped unexpectedly"),
+        }
+    }
+}
+pub(super) fn test_generation(root: &Path, data: &Path, cancel: &AtomicBool) -> Result<String> {
+    let bytes = synthesize(
+        root,
+        serde_json::json!({"prompt":"A two-tone doorbell chimes once in a quiet room.","seconds":3,"seed":124,"steps":100}),
+        cancel,
+    )?;
     ensure!(
         bytes.len() == 288044
             && &bytes[..4] == b"RIFF"

@@ -1,5 +1,13 @@
 # Audio Agent Studio
 
+## 0.3.0 — Sound Effects
+
+- Generate MOSS-SoundEffect v2 clips locally with adjustable duration, steps, guidance, negative prompts, seeds and up to four variations.
+- Queue up to 32 takes, cancel active or waiting jobs and retry failures. The queue runs across tabs during the current session.
+- Browse SQLite history by category, tags, seed, prompt and favorite status. Edit recipes or rerun them unchanged.
+- Compare takes with WaveSurfer previews, apply temporary fades or a 100 ms loop blend, and export WAV or MP3. Edits leave the original recording intact.
+- Database schema 2 adds the audio library. Back up `studio.sqlite` with the app closed before upgrading; older versions cannot open schema 2.
+
 ## 0.2.0-alpha.1 — Model Hub
 
 - Discover local MOSS and Drama-3 files in a chosen directory. Review candidates before connecting.

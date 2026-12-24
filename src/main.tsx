@@ -27,10 +27,13 @@ import {
   type Hardware,
 } from "./native";
 import { Models } from "./Models";
+import { Effects } from "./Effects";
+import { useQueue } from "./queue";
 import "./style.css";
 
 const routes = {
   Home,
+  "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
   Hardware: Cpu,
@@ -38,7 +41,7 @@ const routes = {
 };
 type Page = keyof typeof routes;
 function page(): Page {
-  const name = location.hash.slice(1);
+  const name = location.hash.slice(1).replaceAll("%20", " ");
   return Object.hasOwn(routes, name) ? (name as Page) : "Home";
 }
 function Machine() {
@@ -116,6 +119,7 @@ function Workspace() {
 }
 
 function App() {
+  const queued = useQueue((s) => s.jobs.length);
   const { data, error, busy, run } = useStudio();
   const [route, setRoute] = useState(page);
   const [name, setName] = useState("");
@@ -177,7 +181,14 @@ function App() {
   const openAudio = () => file.current?.click();
   const actions = [
     { label: "New project", Icon: Plus, action: create, art: "violet" },
-    { label: "Open audio", Icon: FileAudio, action: openAudio, art: "peach" },
+    {
+      label: "Sound Effects",
+      Icon: AudioLines,
+      action: () => {
+        location.hash = "Sound Effects";
+      },
+      art: "peach",
+    },
     {
       label: "Set up models",
       Icon: Boxes,
@@ -238,7 +249,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.2.0-alpha.1</span>
+          <span>v0.3.0</span>
         </div>
       </nav>
       <div className="body">
@@ -256,12 +267,17 @@ function App() {
           <ChevronRight />
           {route}
           {busy && <a href="#Models">{busy}</a>}
+          {queued > 0 && <a href="#Sound Effects">{queued} in queue</a>}
           <button aria-label="Switch theme" onClick={toggle}>
             {theme === "dark" ? <Sun /> : <Moon />}
           </button>
         </header>
         <main>
-          <div className="content">
+          <div
+            className={
+              route === "Sound Effects" ? "content effectsPage" : "content"
+            }
+          >
             <h1 ref={heading} tabIndex={-1}>
               {route === "Home"
                 ? "Welcome to Audio Agent Studio"
@@ -273,7 +289,7 @@ function App() {
             {route === "Home" && (
               <>
                 <p>
-                  Start a project, preview a recording, or connect a local
+                  Create a project, generate a sound effect, or connect a local
                   model.
                 </p>
                 <div className="cards">
@@ -399,6 +415,7 @@ function App() {
                 </form>
               </>
             )}
+            {route === "Sound Effects" && <Effects />}
             {route === "Models" && <Models />}
             {route === "Hardware" && <Machine />}
             {route === "Settings" && (

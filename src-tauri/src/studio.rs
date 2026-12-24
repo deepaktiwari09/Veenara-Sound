@@ -1,3 +1,4 @@
+mod effects;
 mod moss;
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -14,6 +15,7 @@ struct Studio {
     data: PathBuf,
     transfer: Mutex<()>,
     paused: AtomicBool,
+    cancel: AtomicBool,
 }
 
 #[derive(Serialize)]
@@ -44,7 +46,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
     let db = Connection::open(path)?;
     let version: i32 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
     ensure!(
-        version <= 1,
+        version <= 2,
         "This database requires a newer Studio version."
     );
     if version == 0 {
@@ -53,6 +55,16 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
           CREATE TABLE projects(workspace TEXT NOT NULL,name TEXT COLLATE NOCASE NOT NULL,
             notes TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL DEFAULT(unixepoch()),PRIMARY KEY(workspace,name));
           PRAGMA user_version=1; COMMIT;")?;
+    }
+    if version < 2 {
+        db.execute_batch(
+            "BEGIN;
+        CREATE TABLE IF NOT EXISTS effects(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, settings TEXT NOT NULL, tags TEXT NOT NULL,
+          favorite INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL DEFAULT(unixepoch()),
+          audio BLOB NOT NULL);
+        PRAGMA user_version=2; COMMIT;",
+        )?;
     }
     db.execute(
         "INSERT OR IGNORE INTO settings VALUES ('workspace',?)",
@@ -287,9 +299,32 @@ pub fn run() {
                 data,
                 transfer: Mutex::new(()),
                 paused: AtomicBool::new(false),
+                cancel: AtomicBool::new(false),
             });
             log::info!("Studio database ready");
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let state = window.state::<Studio>();
+                if state.transfer.try_lock().is_err() {
+                    api.prevent_close();
+                    state
+                        .cancel
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    state
+                        .paused
+                        .store(true, std::sync::atomic::Ordering::Relaxed);
+                    let handle = window.clone();
+                    std::thread::spawn(move || {
+                        let state = handle.state::<Studio>();
+                        if let Ok(guard) = state.transfer.lock() {
+                            drop(guard);
+                        }
+                        let _ = handle.destroy();
+                    });
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             snapshot,
@@ -301,7 +336,13 @@ pub fn run() {
             moss::manage,
             moss::discover,
             moss::set_storage,
-            moss::pause
+            moss::pause,
+            effects::generate,
+            effects::cancel_generation,
+            effects::library,
+            effects::annotate,
+            effects::preview,
+            effects::export_audio
         ])
         .run(tauri::generate_context!())
         .expect("Unable to start Audio Agent Studio");
