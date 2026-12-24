@@ -25,6 +25,8 @@ interface Snapshot {
   drama_runtime: string | null;
   seed_model: string | null;
   tools_runtime: string | null;
+  asr_root: string | null;
+  asr_runtime: string | null;
 }
 export interface Hardware {
   cpu: string;

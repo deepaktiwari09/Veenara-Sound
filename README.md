@@ -2,6 +2,16 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Transcription
+
+1. Open **Transcription → Download / verify**. The CPU package (582 MB) contains [Whisper.cpp v1.9.2](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.2) (`whisper-bin-x64.zip`) and [Large v3 Turbo Q5](https://huggingface.co/ggerganov/whisper.cpp) (`ggml-large-v3-turbo-q5_0.bin`). FFmpeg must be on PATH.
+2. For speaker detection and forced alignment, include the optional 1.25 GB package and select the verified audio.cpp 0.9.4 Windows Vulkan runtime used by Audio Tools. This adds [Nemotron](https://huggingface.co/audio-cpp/Nemotron-3-Diarization-GGUF) (`nemotron-3-diarization-q8_0.gguf`) and [Qwen3](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/main/Qwen3-ForcedAligner-0.6B-GGUF) (`qwen3-forced-aligner-0.6b-q8_0.gguf`). **Connect package folder** accepts the same files together, including the unexpanded ZIP. The app checks pinned sizes and SHA-256 hashes.
+3. Choose an audio or video file up to one hour long. Studio reads the first audio track. Choose a language or let Whisper detect it. **Identify speakers** groups voices by turn (up to eight labels per recording). Review and rename labels, particularly when voices overlap.
+4. The initial transcript is saved locally. Keep the source at its original path for playback and alignment. Edit subtitle text, adjust non-overlapping times in seconds, or use case-sensitive **Find → Replace all**. Text or timing changes clear the affected cue's word estimates. **Align words** recalculates timings for cues up to 30 seconds and 500 characters in English, Chinese, Cantonese, French, German, Italian, Japanese, Korean, Portuguese, Russian or Spanish. Other languages, including Hindi, support manual timing.
+5. **Save changes** before closing. Export SRT or VTT for subtitles, TXT for reading, or JSON for the source path, language, cues and word times in milliseconds. Deleting a transcript removes its SQLite entry only.
+
+Run `cargo test --release --manifest-path src-tauri/Cargo.toml transcript:: -- --include-ignored --test-threads=1` with `ASR_ROOT` pointing to the four files, `DRAMA_RUNTIME` and `DRAMA_FIXTURES` as below.
+
 ## Audio Tools
 
 1. Open **Audio Tools → Add files**. Choose up to 16 local audio or video files. Studio uses the first audio stream. Select a source to see its waveform; **Preview edits** processes up to 20 seconds starting at the trim point. Compare with **Original**. A preview uses one source and, for four-stem jobs, the vocal stem.

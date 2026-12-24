@@ -3,6 +3,7 @@ mod effects;
 mod moss;
 mod speech;
 mod tools;
+mod transcript;
 mod voices;
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -42,6 +43,8 @@ struct Snapshot {
     drama_runtime: Option<String>,
     seed_model: Option<String>,
     tools_runtime: Option<String>,
+    asr_root: Option<String>,
+    asr_runtime: Option<String>,
 }
 
 fn report(error: anyhow::Error) -> String {
@@ -85,6 +88,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
     )?;
     voices::init(&db)?;
     changer::init(&db)?;
+    db.execute_batch("CREATE TABLE IF NOT EXISTS transcripts(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, document TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     Ok(db)
 }
 fn get(db: &Connection, key: &str) -> Result<Option<String>> {
@@ -133,6 +137,8 @@ impl Studio {
             drama_runtime: get(&db, "drama_runtime")?,
             seed_model: get(&db, "seed_model")?,
             tools_runtime: get(&db, "tools_runtime")?,
+            asr_root: get(&db, "asr_root")?,
+            asr_runtime: get(&db, "asr_runtime")?,
         })
     }
 }
@@ -372,6 +378,14 @@ pub fn run() {
             tools::setup_tools,
             tools::process_audio,
             tools::tools_preview,
+            transcript::setup_asr,
+            transcript::transcribe,
+            transcript::align_cue,
+            transcript::transcript_list,
+            transcript::transcript_open,
+            transcript::transcript_save,
+            transcript::transcript_export,
+            transcript::transcript_delete,
             effects::export_audio
         ])
         .run(tauri::generate_context!())

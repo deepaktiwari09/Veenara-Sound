@@ -1,5 +1,11 @@
 # Audio Agent Studio
 
+## 0.8.0 — Transcription
+
+- Transcribe local audio and video with Whisper.cpp, automatic language detection and estimated word timestamps.
+- Optionally label speaker turns with Nemotron and align edited subtitles with Qwen3 in 11 languages.
+- Review cues, rename speakers, find and replace text, adjust subtitle timing and save edits in SQLite. Export SRT, WebVTT, TXT or JSON.
+
 ## 0.7.0 — Audio Tools
 
 - Add HTDemucs four-stem separation, dialogue extraction and DeepFilterNet2 speech cleanup with verified, separately installed weights.

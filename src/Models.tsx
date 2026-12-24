@@ -16,8 +16,6 @@ import {
 
 const roadmap = [
   ["Voice design", "Voice creation", "0.5"],
-  ["Whisper.cpp", "Transcription", "0.8"],
-  ["Speaker diarization", "Speaker detection", "0.8"],
   ["Translation", "Dubbing", "0.11"],
   ["Local LLM", "Agent workflows", "0.12"],
 ];
@@ -39,6 +37,11 @@ export function Models() {
   }, [busy]);
   if (!data) return null;
   const { storage } = data;
+  const showAsr =
+    (!installed || !!data.asr_root) &&
+    "whisper.cpp transcription nemotron speaker diarization detection qwen3 forced alignment".includes(
+      query.trim().toLowerCase(),
+    );
   const showTools =
     (!installed || !!data.tools_runtime) &&
     "deepfilternet2 htdemucs noise removal source separation audio tools".includes(
@@ -181,9 +184,25 @@ export function Models() {
           <a href="#Audio Tools">Manage in Audio Tools →</a>
         </section>
       )}
-      {!results.length && !planned.length && !showSeed && !showTools && (
-        <p>No models match these filters.</p>
+      {showAsr && (
+        <section className="box">
+          <h2>Whisper.cpp · Large v3 Turbo</h2>
+          <p>
+            {data.asr_root ? "Connected" : "Not connected"} · 582 MB including
+            CPU runtime
+          </p>
+          <p>
+            Nemotron speakers + Qwen3 alignment ·{" "}
+            {data.asr_runtime ? "Connected" : "Optional · 1.25 GB"}
+          </p>
+          <a href="#Transcription">Manage in Transcription →</a>
+        </section>
       )}
+      {!results.length &&
+        !planned.length &&
+        !showSeed &&
+        !showTools &&
+        !showAsr && <p>No models match these filters.</p>}
       {results.map(({ id, name, Icon, info }) => (
         <section key={id} className="box">
           <div className="row">

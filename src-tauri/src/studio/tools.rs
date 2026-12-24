@@ -274,12 +274,12 @@ impl Recipe {
         }
     }
 }
-fn ffmpeg() -> Result<Command> {
+pub(super) fn ffmpeg() -> Result<Command> {
     let mut cmd = Command::new(effects::ffmpeg()?);
     cmd.args(["-nostdin", "-v", "error", "-xerror", "-y"]);
     Ok(cmd)
 }
-fn source(cmd: &mut Command, path: &Path) -> Result<()> {
+pub(super) fn source(cmd: &mut Command, path: &Path) -> Result<()> {
     ensure!(path.is_absolute() && path.is_file(), "Missing source file.");
     cmd.args([
         "-protocol_whitelist",
