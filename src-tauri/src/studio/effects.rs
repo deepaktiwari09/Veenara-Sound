@@ -200,16 +200,19 @@ pub async fn preview(
         .map(tauri::ipc::Response::new)
         .map_err(report)
 }
-fn write_audio(path: &Path, wav: &[u8], mp3: bool) -> Result<()> {
+pub(super) fn ffmpeg() -> Result<PathBuf> {
+    std::env::var_os("PATH")
+        .and_then(|p| {
+            std::env::split_paths(&p)
+                .map(|dir| dir.join("ffmpeg.exe"))
+                .find(|file| file.is_absolute() && file.is_file())
+        })
+        .context("Install FFmpeg on PATH.")
+}
+pub(super) fn write_audio(path: &Path, wav: &[u8], mp3: bool) -> Result<()> {
     let mut out = tempfile::NamedTempFile::new_in(path.parent().context("Invalid export folder")?)?;
     if mp3 {
-        let ffmpeg = std::env::var_os("PATH")
-            .and_then(|p| {
-                std::env::split_paths(&p)
-                    .map(|dir| dir.join("ffmpeg.exe"))
-                    .find(|file| file.is_absolute() && file.is_file())
-            })
-            .context("Install FFmpeg on PATH or export WAV.")?;
+        let ffmpeg = ffmpeg()?;
         let mut source = tempfile::NamedTempFile::new()?;
         source.write_all(wav)?;
         let result = std::process::Command::new(ffmpeg)

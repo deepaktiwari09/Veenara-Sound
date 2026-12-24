@@ -54,7 +54,7 @@ const defaults = {
   seed: 0,
 };
 const dry: Edits = { fade_in: 0, fade_out: 0, crossfade: 0 };
-function Slider({
+export function Slider({
   name,
   value,
   min,
@@ -483,7 +483,7 @@ export function Effects() {
             {job.settings.prompt} · {message}
           </span>
           <button
-            disabled={jobs.length >= 32}
+            disabled={!!busy || jobs.length >= 32}
             onClick={() => {
               enqueue([job.settings], job.tags);
               useQueue.setState({

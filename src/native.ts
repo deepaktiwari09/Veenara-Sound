@@ -22,6 +22,7 @@ interface Snapshot {
     free: number | null;
   };
   drama: string | null;
+  drama_runtime: string | null;
 }
 export interface Hardware {
   cpu: string;
@@ -41,7 +42,7 @@ export const pickModel = () =>
   });
 export const hardware = () => invoke<Hardware>("hardware");
 export const preference = (
-  key: "theme" | "workspace" | "compact" | "drama",
+  key: "theme" | "workspace" | "compact",
   value: string,
 ) => invoke<void>("preference", { key, value });
 export const saveProject = (
@@ -51,6 +52,8 @@ export const saveProject = (
 ) => invoke<void>("save_project", { workspace, name, notes });
 export const setupMoss = (path: string | null) =>
   invoke<void>("setup_moss", { path });
+export const connectDrama = (model: string, runtime: string) =>
+  invoke<void>("connect_drama", { model, runtime });
 export const pause = () => invoke<void>("pause");
 export type Candidate = { model: "moss" | "drama"; path: string };
 export const discover = (folder: string) =>

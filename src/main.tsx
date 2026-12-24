@@ -12,6 +12,7 @@ import {
   FolderOpen,
   Home,
   Moon,
+  Mic,
   PanelLeft,
   Plus,
   Settings,
@@ -27,12 +28,14 @@ import {
   type Hardware,
 } from "./native";
 import { Models } from "./Models";
+import { Speech } from "./Speech";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
 
 const routes = {
   Home,
+  "Speech Studio": Mic,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -249,7 +252,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.3.0</span>
+          <span>v0.4.0</span>
         </div>
       </nav>
       <div className="body">
@@ -266,7 +269,13 @@ function App() {
           <span>Local workspace</span>
           <ChevronRight />
           {route}
-          {busy && <a href="#Models">{busy}</a>}
+          {busy && (
+            <a
+              href={busy.startsWith("Narrating") ? "#Speech Studio" : "#Models"}
+            >
+              {busy}
+            </a>
+          )}
           {queued > 0 && <a href="#Sound Effects">{queued} in queue</a>}
           <button aria-label="Switch theme" onClick={toggle}>
             {theme === "dark" ? <Sun /> : <Moon />}
@@ -416,6 +425,9 @@ function App() {
               </>
             )}
             {route === "Sound Effects" && <Effects />}
+            <div hidden={route !== "Speech Studio"}>
+              <Speech active={route === "Speech Studio"} />
+            </div>
             {route === "Models" && <Models />}
             {route === "Hardware" && <Machine />}
             {route === "Settings" && (

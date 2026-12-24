@@ -1,5 +1,6 @@
 mod effects;
 mod moss;
+mod speech;
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
@@ -35,6 +36,7 @@ struct Snapshot {
     managed: bool,
     storage: moss::Storage,
     drama: Option<String>,
+    drama_runtime: Option<String>,
 }
 
 fn report(error: anyhow::Error) -> String {
@@ -46,7 +48,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
     let db = Connection::open(path)?;
     let version: i32 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
     ensure!(
-        version <= 2,
+        version <= 3,
         "This database requires a newer Studio version."
     );
     if version == 0 {
@@ -65,6 +67,12 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
           audio BLOB NOT NULL);
         PRAGMA user_version=2; COMMIT;",
         )?;
+    }
+    if version < 3 {
+        db.execute_batch("BEGIN;
+        CREATE TABLE speech(id INTEGER PRIMARY KEY AUTOINCREMENT,recipe TEXT NOT NULL,created INTEGER NOT NULL DEFAULT(unixepoch()));
+        CREATE TABLE speech_parts(take_id INTEGER NOT NULL,seq INTEGER NOT NULL,pcm BLOB NOT NULL,PRIMARY KEY(take_id,seq));
+        PRAGMA user_version=3; COMMIT;")?;
     }
     db.execute(
         "INSERT OR IGNORE INTO settings VALUES ('workspace',?)",
@@ -115,6 +123,7 @@ impl Studio {
             storage,
             moss,
             drama: get(&db, "drama")?,
+            drama_runtime: get(&db, "drama_runtime")?,
         })
     }
 }
@@ -133,17 +142,6 @@ fn preference(state: State<Studio>, key: String, value: String) -> Result<(), St
                 Path::new(&value).is_absolute() && Path::new(&value).is_dir(),
                 "Select an existing workspace folder."
             ),
-            "drama" => {
-                use std::io::Read;
-                let path = Path::new(&value);
-                let mut header = [0; 4];
-                ensure!(
-                    path.is_absolute() && path.is_file(),
-                    "Select a local GGUF file."
-                );
-                fs::File::open(path)?.read_exact(&mut header)?;
-                ensure!(&header == b"GGUF", "Expected a GGUF model file.");
-            }
             _ => anyhow::bail!("Unknown preference"),
         }
         let db = state.db()?;
@@ -159,9 +157,10 @@ fn disconnect(state: State<Studio>, model: String) -> Result<(), String> {
             .try_lock()
             .map_err(|_| anyhow::anyhow!("Finish model setup first."))?;
         ensure!(matches!(model.as_str(), "moss" | "drama"), "Unknown model");
-        state
-            .db()?
-            .execute("DELETE FROM settings WHERE key=?", [model])?;
+        state.db()?.execute(
+            "DELETE FROM settings WHERE key=?1 OR (?1='drama' AND key='drama_runtime')",
+            [model],
+        )?;
         Ok(())
     })()
     .map_err(report)
@@ -342,6 +341,11 @@ pub fn run() {
             effects::library,
             effects::annotate,
             effects::preview,
+            speech::connect_drama,
+            speech::narrate,
+            speech::speech_history,
+            speech::speech_preview,
+            speech::speech_export,
             effects::export_audio
         ])
         .run(tauri::generate_context!())

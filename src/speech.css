@@ -1,0 +1,34 @@
+.speech #script,
+.speech #dictionary {
+  width: 100%;
+  height: auto;
+  field-sizing: content;
+  min-block-size: 6lh;
+  max-block-size: 15lh;
+  padding: 10px;
+  border: 1px solid var(--line);
+  margin-block: 10px;
+  overflow: auto;
+}
+.speech #dictionary {
+  min-block-size: 3lh;
+  max-block-size: 7lh;
+  font-size: 14px;
+}
+.speech .prompt p,
+.speech .controls p {
+  font-size: 13px;
+  margin: 0 0 12px;
+}
+.speech .audition .row span {
+  margin-inline-end: auto;
+}
+.speech .job p {
+  color: var(--ink);
+}
+.speech .controls input[type="number"] {
+  width: 100%;
+}
+.speech .examples {
+  margin-block-end: 10px;
+}

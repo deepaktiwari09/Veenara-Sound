@@ -1,5 +1,12 @@
 # Audio Agent Studio
 
+## 0.4.0 — Speech Studio
+
+- Connect and verify external Drama-3 V2 Q2_K/Q8 weights and audio.cpp 0.9.4 Vulkan.
+- Narrate paragraphs, batch individual lines, add pauses and pronunciation substitutions, and adjust expression, speed and volume.
+- Preview waveforms, export WAV/MP3 and save a new take by regenerating one segment while retaining the others.
+- Schema 3 adds speech history and audio segments. Back up `studio.sqlite` with the application closed before upgrading. Earlier builds reject schema 3.
+
 ## 0.3.0 — Sound Effects
 
 - Generate MOSS-SoundEffect v2 clips locally with adjustable duration, steps, guidance, negative prompts, seeds and up to four variations.

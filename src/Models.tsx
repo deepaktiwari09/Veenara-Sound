@@ -3,7 +3,7 @@ import { Boxes, Download, FolderOpen, Mic, AudioLines } from "lucide-react";
 import {
   useStudio,
   setupMoss,
-  preference,
+  connectDrama,
   pause,
   pickFolder,
   pickModel,
@@ -32,6 +32,7 @@ export function Models() {
   const [installed, setInstalled] = useState(false);
   const [editing, edit] = useState<"moss" | "drama" | null>(null);
   const [path, setPath] = useState("");
+  const [runtime, setRuntime] = useState(data?.drama_runtime || "");
   const [found, setFound] = useState<Candidate[]>([]);
   const [notice, setNotice] = useState("");
   const [confirm, setConfirm] = useState<"test" | "remove">("test");
@@ -72,7 +73,7 @@ export function Models() {
       id: "drama",
       name: "Drama-3",
       Icon: Mic,
-      info: "Speech · Existing GGUF file · Path registration only",
+      info: "Speech · V2 Q2_K experts / Q8 backbone · 17.05 GB · audio.cpp 0.9.4 Vulkan",
     },
   ] as const;
   const results = catalog.filter(
@@ -178,7 +179,9 @@ export function Models() {
                 ? data.managed
                   ? "Managed"
                   : "External weights"
-                : "Unverified GGUF"}{" "}
+                : data.drama_runtime
+                  ? "Connected · Drama-3"
+                  : "Reconnect with runtime"}{" "}
               · {data[id]}
             </p>
           )}
@@ -237,7 +240,7 @@ export function Models() {
                     () =>
                       id === "moss"
                         ? setupMoss(path.trim())
-                        : preference("drama", path.trim()),
+                        : connectDrama(path.trim(), runtime.trim()),
                     "Checking files",
                   )
                 ) {
@@ -245,7 +248,7 @@ export function Models() {
                   setNotice(
                     id === "moss"
                       ? "Connected. Both MOSS weight digests match."
-                      : "GGUF header checked. Drama inference is not yet enabled.",
+                      : "Verified Drama-3 and audio.cpp. Open Speech Studio to narrate.",
                   );
                 }
               }}
@@ -275,11 +278,47 @@ export function Models() {
                 >
                   Browse
                 </button>
-                <button disabled={!!busy} className="primary">
-                  Connect
-                </button>
               </div>
+              {id === "drama" && (
+                <>
+                  <label htmlFor="drama-runtime">
+                    Vulkan runtime folder containing audiocpp_cli.exe
+                  </label>
+                  <div className="row">
+                    <input
+                      id="drama-runtime"
+                      required
+                      value={runtime}
+                      onChange={(e) => setRuntime(e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void run(async () => {
+                          const selected = await pickFolder();
+                          if (selected) setRuntime(selected);
+                        })
+                      }
+                    >
+                      Browse runtime
+                    </button>
+                  </div>
+                  <p>
+                    Fish Audio Community License · FFmpeg required · 20 GiB
+                    available RAM
+                  </p>
+                </>
+              )}
+              <button disabled={!!busy} className="primary">
+                Connect
+              </button>
             </form>
+          )}
+          {id === "drama" && data.drama_runtime && (
+            <p>
+              {data.drama_runtime} ·{" "}
+              <a href="#Speech Studio">Open Speech Studio →</a>
+            </p>
           )}
           {id === "moss" && (
             <div className="storage">
