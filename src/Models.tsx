@@ -16,8 +16,6 @@ import {
 
 const roadmap = [
   ["Voice design", "Voice creation", "0.5"],
-  ["DeepFilterNet", "Noise removal", "0.7"],
-  ["Demucs", "Source separation", "0.7"],
   ["Whisper.cpp", "Transcription", "0.8"],
   ["Speaker diarization", "Speaker detection", "0.8"],
   ["Translation", "Dubbing", "0.11"],
@@ -41,6 +39,11 @@ export function Models() {
   }, [busy]);
   if (!data) return null;
   const { storage } = data;
+  const showTools =
+    (!installed || !!data.tools_runtime) &&
+    "deepfilternet2 htdemucs noise removal source separation audio tools".includes(
+      query.trim().toLowerCase(),
+    );
   const showSeed =
     (!installed || !!data.seed_model) &&
     "seed-vc voice conversion q8_0".includes(query.trim().toLowerCase());
@@ -168,7 +171,17 @@ export function Models() {
           <a href="#Voice Changer">Set up in Voice Changer →</a>
         </section>
       )}
-      {!results.length && !planned.length && !showSeed && (
+      {showTools && (
+        <section className="box">
+          <h2>DeepFilterNet2 + HTDemucs</h2>
+          <p>
+            Speech cleanup and four-stem separation · 71.3 MB ·{" "}
+            {data.tools_runtime ? "Connected" : "Not connected"}
+          </p>
+          <a href="#Audio Tools">Manage in Audio Tools →</a>
+        </section>
+      )}
+      {!results.length && !planned.length && !showSeed && !showTools && (
         <p>No models match these filters.</p>
       )}
       {results.map(({ id, name, Icon, info }) => (

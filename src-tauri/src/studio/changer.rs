@@ -102,7 +102,12 @@ pub async fn setup_seed(
     .map_err(|e| e.to_string())?
     .map_err(report)
 }
-fn run(cmd: &mut Command, cancel: &AtomicBool, timeout: u64, message: &str) -> Result<()> {
+pub(super) fn run(
+    cmd: &mut Command,
+    cancel: &AtomicBool,
+    timeout: u64,
+    message: &str,
+) -> Result<()> {
     ensure!(!cancel.load(Ordering::Relaxed), "Canceled");
     let mut child = cmd
         .creation_flags(0x08000000)

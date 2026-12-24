@@ -1,0 +1,103 @@
+.tool-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(265px, 32%);
+  gap: 18px;
+}
+.tool-grid > *,
+.tools fieldset {
+  min-width: 0;
+}
+.tools .row {
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.tools .audition {
+  padding: 18px;
+}
+.tools .fx-pair {
+  margin-bottom: 16px;
+}
+.tools .tool-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.tools p {
+  font-size: 13px;
+}
+.tools .tool-output {
+  background: var(--sidebar);
+  display: grid;
+  gap: 15px;
+}
+.tool-output .fx-pair {
+  margin: 0;
+}
+.tools .tool-output .primary {
+  min-height: 42px;
+}
+.tools .tool-tabs {
+  justify-content: start;
+  margin-bottom: 18px;
+}
+.tools .tool-tabs button {
+  padding: 7px 11px;
+  font-size: 13px;
+}
+.tool-tabs button:last-child {
+  margin-inline-start: auto;
+}
+.tool-empty {
+  margin-top: 14px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 28px 16px;
+  text-align: center;
+}
+.tool-empty svg {
+  margin: 0 auto 10px;
+  color: #967bc9;
+  width: 32px;
+  height: 32px;
+}
+.tool-monitor {
+  margin-top: 12px;
+}
+.tools .tool-monitor audio {
+  margin-block: 6px 0;
+  width: 100%;
+}
+.tool-files {
+  max-height: 165px;
+  overflow: auto;
+  margin-top: 12px;
+}
+.tool-files li {
+  margin-block: 4px;
+}
+.tool-files button {
+  padding: 6px 9px;
+}
+.tool-files .tool-path {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: start;
+  max-width: 100%;
+}
+.tools .audition > label {
+  margin-block: 10px;
+}
+.tools fieldset:disabled {
+  opacity: 0.7;
+}
+@container (max-width:720px) {
+  .tool-grid {
+    grid-template-columns: 1fr;
+  }
+}

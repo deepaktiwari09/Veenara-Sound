@@ -1,5 +1,11 @@
 # Audio Agent Studio
 
+## 0.7.0 — Audio Tools
+
+- Add HTDemucs four-stem separation, dialogue extraction and DeepFilterNet2 speech cleanup with verified, separately installed weights.
+- Preview original and processed audio. Apply repair, noise and silence reduction, normalization, EQ, stereo positioning, dynamics and creative presets.
+- Trim, reverse, stretch, merge or batch up to 16 inputs. Export WAV, FLAC, MP3, M4A or OGG with configurable rates and channel count. Preserve existing files on name collisions.
+
 ## 0.6.0 — Voice Changer
 
 - Convert existing speech with Seed-VC v2 and Voice Lab references. Connect external Q8_0 weights or download and verify a local copy.

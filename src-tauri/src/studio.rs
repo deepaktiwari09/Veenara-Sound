@@ -2,6 +2,7 @@ mod changer;
 mod effects;
 mod moss;
 mod speech;
+mod tools;
 mod voices;
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -40,6 +41,7 @@ struct Snapshot {
     drama: Option<String>,
     drama_runtime: Option<String>,
     seed_model: Option<String>,
+    tools_runtime: Option<String>,
 }
 
 fn report(error: anyhow::Error) -> String {
@@ -130,6 +132,7 @@ impl Studio {
             drama: get(&db, "drama")?,
             drama_runtime: get(&db, "drama_runtime")?,
             seed_model: get(&db, "seed_model")?,
+            tools_runtime: get(&db, "tools_runtime")?,
         })
     }
 }
@@ -366,6 +369,9 @@ pub fn run() {
             changer::clip_audio,
             changer::clip_export,
             changer::clip_remove,
+            tools::setup_tools,
+            tools::process_audio,
+            tools::tools_preview,
             effects::export_audio
         ])
         .run(tauri::generate_context!())

@@ -2,6 +2,16 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Audio Tools
+
+1. Open **Audio Tools → Add files**. Choose up to 16 local audio or video files. Studio uses the first audio stream. Select a source to see its waveform; **Preview edits** processes up to 20 seconds starting at the trim point. Compare with **Original**. A preview uses one source and, for four-stem jobs, the vocal stem.
+2. **Cleanup** offers FFT noise reduction, click/clipping repair, quiet-tail gating, silence shortening and loudness normalization. To isolate vocals, extract dialogue or split vocals, drums, bass and other, use **Set up AI cleanup**. Select the same verified Windows Vulkan audio.cpp 0.9.4 runtime folder used for speech. Download/verify both weights (71.3 MB), or connect a folder with [htdemucs-q8_0.gguf](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/11e3c47bb075d56ca5ecce2a71efd10a912188a9/HTDemucs-GGUF) and [deepfilternet2.safetensors](https://github.com/0xShug0/audio.cpp/tree/f7ac446fb75e594a6913c846bea6c85b637f6ac0/assets/framework/audio_utilities/deepfilternet2). The weights stay outside the installer.
+3. HTDemucs uses Vulkan at 44.1 kHz. Dialogue mode filters the vocal stem; it does not distinguish individual speakers. DeepFilterNet2 processes speech on CPU at 48 kHz in mono and applies only to vocals when exporting all four stems. Echo reduction attenuates quiet tails, not overlapping room reflections.
+4. **Effects** includes filter, space, distance and environment presets using EQ, dynamics and reflections, plus distortion, delay and reverb. **Mix** includes three-band EQ, stereo pan/width, compression, gating and limiting. **Edit** applies a common trim to each file before merging, then can reverse or change playback speed without shifting pitch.
+5. Choose separate exports or reorder and merge the list. Limits after trimming are 15 minutes per job, or 5 minutes for AI processing. Choose a destination folder; new names get numeric suffixes on collision. Completed files remain if a batch is canceled. Export WAV (16/24-bit PCM or 32-bit float), FLAC (16/24-bit), MP3, M4A/AAC or OGG/Vorbis. Select mono or stereo and 16–48 kHz, plus 96 kHz for WAV/FLAC. FFmpeg with the selected filters and encoders must be on PATH.
+
+Integration checks require FFmpeg, ffprobe, `DRAMA_FIXTURES` and `DRAMA_RUNTIME` (below), and `TOOLS_MODELS` pointing to both cleanup weights. Run `cargo test --release --manifest-path src-tauri/Cargo.toml tools:: -- --include-ignored --test-threads=1`.
+
 ## Voice Changer
 
 1. Open **Voice Changer**. Import up to 16 audio or video files (1–30 seconds each, first audio stream), or record 3–30 seconds with the same input selector as Voice Lab. Studio keeps a mono 44.1 kHz PCM16 copy in SQLite. FFmpeg is required.

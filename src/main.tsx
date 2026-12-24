@@ -15,6 +15,7 @@ import {
   Mic,
   Users,
   AudioWaveform,
+  SlidersHorizontal,
   PanelLeft,
   Plus,
   Settings,
@@ -33,6 +34,7 @@ import { Models } from "./Models";
 import { Speech } from "./Speech";
 import { VoiceLab } from "./VoiceLab";
 import { Changer } from "./Changer";
+import { AudioTools } from "./AudioTools";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
@@ -42,6 +44,7 @@ const routes = {
   "Speech Studio": Mic,
   "Voice Lab": Users,
   "Voice Changer": AudioWaveform,
+  "Audio Tools": SlidersHorizontal,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -258,7 +261,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.6.0</span>
+          <span>v0.7.0</span>
         </div>
       </nav>
       <div className="body">
@@ -282,7 +285,9 @@ function App() {
                   ? "#Speech Studio"
                   : busy.startsWith("Voice Changer")
                     ? "#Voice Changer"
-                    : "#Models"
+                    : busy.startsWith("Audio Tools")
+                      ? "#Audio Tools"
+                      : "#Models"
               }
             >
               {busy}
@@ -296,7 +301,9 @@ function App() {
         <main>
           <div
             className={
-              route === "Sound Effects" ? "content effectsPage" : "content"
+              route === "Sound Effects" || route === "Audio Tools"
+                ? "content effectsPage"
+                : "content"
             }
           >
             <h1 ref={heading} tabIndex={-1}>
@@ -439,6 +446,9 @@ function App() {
             {route === "Sound Effects" && <Effects />}
             {route === "Voice Lab" && <VoiceLab />}
             {route === "Voice Changer" && <Changer />}
+            <div hidden={route !== "Audio Tools"}>
+              <AudioTools active={route === "Audio Tools"} />
+            </div>
             <div hidden={route !== "Speech Studio"}>
               <Speech active={route === "Speech Studio"} />
             </div>

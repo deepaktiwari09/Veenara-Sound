@@ -24,6 +24,7 @@ interface Snapshot {
   drama: string | null;
   drama_runtime: string | null;
   seed_model: string | null;
+  tools_runtime: string | null;
 }
 export interface Hardware {
   cpu: string;
