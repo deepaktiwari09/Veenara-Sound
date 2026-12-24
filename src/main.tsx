@@ -19,6 +19,7 @@ import {
   Captions,
   Clapperboard,
   PanelsTopLeft,
+  Languages,
   PanelLeft,
   Plus,
   Settings,
@@ -41,6 +42,7 @@ import { AudioTools } from "./AudioTools";
 import { Transcription } from "./Transcription";
 import { Dialogue } from "./Dialogue";
 import { AudioEditor } from "./AudioEditor";
+import { Dubbing } from "./Dubbing";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
@@ -54,6 +56,7 @@ const routes = {
   Transcription: Captions,
   "Dialogue Studio": Clapperboard,
   "Audio Editor": PanelsTopLeft,
+  "Dubbing Studio": Languages,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -270,7 +273,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.10.0</span>
+          <span>v0.11.0</span>
         </div>
       </nav>
       <div className="body">
@@ -300,7 +303,9 @@ function App() {
                         ? "#Transcription"
                         : busy.startsWith("Dialogue")
                           ? "#Dialogue Studio"
-                          : "#Models"
+                          : busy.startsWith("Dubbing")
+                            ? "#Dubbing Studio"
+                            : "#Models"
               }
             >
               {busy}
@@ -319,7 +324,8 @@ function App() {
                 : route === "Sound Effects" ||
                     route === "Audio Tools" ||
                     route === "Transcription" ||
-                    route === "Dialogue Studio"
+                    route === "Dialogue Studio" ||
+                    route === "Dubbing Studio"
                   ? "content effectsPage"
                   : "content"
             }
@@ -475,6 +481,9 @@ function App() {
             </div>
             <div hidden={route !== "Audio Editor"}>
               <AudioEditor active={route === "Audio Editor"} />
+            </div>
+            <div hidden={route !== "Dubbing Studio"}>
+              <Dubbing active={route === "Dubbing Studio"} />
             </div>
             <div hidden={route !== "Speech Studio"}>
               <Speech active={route === "Speech Studio"} />

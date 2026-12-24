@@ -16,7 +16,6 @@ import {
 
 const roadmap = [
   ["Voice design", "Voice creation", "0.5"],
-  ["Translation", "Dubbing", "0.11"],
   ["Local LLM", "Agent workflows", "0.12"],
 ];
 const size = (n: number) => `${(n / 1e9).toFixed(2)} GB`;
@@ -37,6 +36,11 @@ export function Models() {
   }, [busy]);
   if (!data) return null;
   const { storage } = data;
+  const showTranslation =
+    (!installed || !!data.translation_root) &&
+    "hy-mt1.5 translation dubbing llama.cpp".includes(
+      query.trim().toLowerCase(),
+    );
   const showAsr =
     (!installed || !!data.asr_root) &&
     "whisper.cpp transcription nemotron speaker diarization detection qwen3 forced alignment".includes(
@@ -198,7 +202,18 @@ export function Models() {
           <a href="#Transcription">Manage in Transcription →</a>
         </section>
       )}
+      {showTranslation && (
+        <section className="box">
+          <h2>HY-MT1.5 · 1.8B Q4_K_M</h2>
+          <p>
+            {data.translation_root ? "Connected" : "Not connected"} ·
+            Translation · 1.16 GB including llama.cpp CPU
+          </p>
+          <a href="#Dubbing Studio">Manage in Dubbing Studio →</a>
+        </section>
+      )}
       {!results.length &&
+        !showTranslation &&
         !planned.length &&
         !showSeed &&
         !showTools &&

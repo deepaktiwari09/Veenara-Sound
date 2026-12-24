@@ -1,11 +1,13 @@
 mod changer;
 mod dialogue;
+mod dubbing;
 mod editor;
 mod effects;
 mod moss;
 mod speech;
 mod tools;
 mod transcript;
+mod translation;
 mod voices;
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -47,6 +49,7 @@ struct Snapshot {
     tools_runtime: Option<String>,
     asr_root: Option<String>,
     asr_runtime: Option<String>,
+    translation_root: Option<String>,
 }
 
 fn report(error: anyhow::Error) -> String {
@@ -91,6 +94,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
     voices::init(&db)?;
     changer::init(&db)?;
     editor::init(&db)?;
+    dubbing::init(&db)?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS screenplays(id TEXT PRIMARY KEY,title TEXT NOT NULL,document TEXT NOT NULL,updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS transcripts(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, document TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     Ok(db)
@@ -143,6 +147,7 @@ impl Studio {
             tools_runtime: get(&db, "tools_runtime")?,
             asr_root: get(&db, "asr_root")?,
             asr_runtime: get(&db, "asr_runtime")?,
+            translation_root: get(&db, "translation_root")?,
         })
     }
 }
@@ -403,6 +408,16 @@ pub fn run() {
             editor::timeline_put,
             editor::timeline_media,
             editor::timeline_export,
+            translation::setup_translation,
+            translation::translate_dialogue,
+            dubbing::dub_import,
+            dubbing::dub_list,
+            dubbing::dub_open,
+            dubbing::dub_save,
+            dubbing::dub_delete,
+            dubbing::dub_separate,
+            dubbing::dub_preview,
+            dubbing::dub_export,
             effects::export_audio
         ])
         .run(tauri::generate_context!())

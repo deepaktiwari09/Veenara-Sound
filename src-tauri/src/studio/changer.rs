@@ -108,11 +108,20 @@ pub(super) fn run(
     timeout: u64,
     message: &str,
 ) -> Result<()> {
+    capture(cmd, cancel, timeout, message, Stdio::null())
+}
+pub(super) fn capture(
+    cmd: &mut Command,
+    cancel: &AtomicBool,
+    timeout: u64,
+    message: &str,
+    output: Stdio,
+) -> Result<()> {
     ensure!(!cancel.load(Ordering::Relaxed), "Canceled");
     let mut child = cmd
         .creation_flags(0x08000000)
         .stdin(Stdio::null())
-        .stdout(Stdio::null())
+        .stdout(output)
         .stderr(Stdio::null())
         .spawn()?;
     let start = Instant::now();

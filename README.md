@@ -2,6 +2,15 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Dubbing Studio
+
+1. Install FFmpeg with `ffprobe.exe` alongside it on PATH. The build needs `rubberband` for timing, `libx264` and AAC for video, and `mov_text` for subtitles. Set up Whisper in **Transcription**, optionally adding Nemotron to detect speakers. Import MP4, MOV, MKV, WebM or AVI up to five minutes. Studio stores the first audio track and transcript locally. Keep the video at the same path, unchanged, for preview and MP4 export.
+2. Choose a target and **Create version**. Each language starts from the original cues and has independent edits, voice links and mix settings. Correct speaker names, edit times in milliseconds, and split cues at their midpoint. Check both halves after splitting. Cues must be ordered and non-overlapping.
+3. Type translations or use **Local models** to download and verify [HY-MT1.5](https://huggingface.co/tencent/HY-MT1.5-1.8B-GGUF) and llama.cpp CPU (1.16 GB). To connect an existing folder, provide `HY-MT1.5-1.8B-Q4_K_M.gguf` and `llama-b13689-bin-win-cpu-x64.zip`. **Translate missing** processes up to 256 blank cues per batch, up to 500 source characters each. **Retranslate** replaces one translation. Targets: English, Hindi, Spanish, French, German, Italian, Portuguese, Japanese, Korean, Russian and Arabic.
+4. Assign Voice Lab profiles and **Apply voice to speaker**, then generate missing takes with Drama-3 or link Speech Studio recordings. English and Hindi use explicit presets; other languages use Auto. Check pronunciation and identity before export. **Regenerate** replaces just that link. **Play fitted** stretches speech to its interval without changing pitch. Use cues at least 50 ms long and within ⅛–8× the take length. Shorten or rewrite lines for natural pacing.
+5. **Separate background** uses HTDemucs from Audio Tools. Select the separated bed, original sound (includes speech), or voice only. Adjust background gain and **Preview dub**. **Export to folder** writes an H.264/AAC MP4 with selectable subtitles, translated SRT, stereo mix, extracted audio, separated background or full-duration mono WAVs for up to 16 speakers. WAVs use 44.1 kHz PCM16. Existing files get unique suffixes.
+6. **Save changes** before closing. Deleting a dubbing project removes its versions and extracted audio, leaving the source video and speech library intact.
+
 ## Audio Editor
 
 1. Open **Audio Editor** and name the timeline. Select a track, click the ruler to position the playhead, then use **Audio** to import local recordings or music, or **Library take** to insert speech and sound effects. Six starter tracks are provided; add or rename tracks as needed (up to 16). Each timeline is limited to five minutes. Audio decoding uses WebView2; convert unsupported sources to WAV in Audio Tools.

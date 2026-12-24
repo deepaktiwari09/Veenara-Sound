@@ -1,5 +1,11 @@
 # Audio Agent Studio
 
+## 0.11.0 — Dubbing Studio
+
+- Import video, transcribe the first audio track, detect speakers and separate background audio locally.
+- Add verified HY-MT translation for 11 targets, independent language versions, split and retime controls, speaker assignments, and individual Drama-3 retakes.
+- Preview duration-matched dialogue over the original picture. Export subtitled MP4, SRT, audio mixes and isolated speaker tracks.
+
 ## 0.10.0 — Audio Editor
 
 - Add a multitrack waveform timeline with clip dragging, snapping, trim, split, merge, duplicate, fades, crossfades and markers.

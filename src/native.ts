@@ -27,6 +27,7 @@ interface Snapshot {
   tools_runtime: string | null;
   asr_root: string | null;
   asr_runtime: string | null;
+  translation_root: string | null;
 }
 export interface Hardware {
   cpu: string;

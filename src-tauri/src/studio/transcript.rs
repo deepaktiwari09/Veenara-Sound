@@ -111,19 +111,19 @@ pub struct Word {
 }
 #[derive(Deserialize, Serialize)]
 pub struct Cue {
-    start: u64,
-    end: u64,
-    speaker: String,
-    text: String,
+    pub(super) start: u64,
+    pub(super) end: u64,
+    pub(super) speaker: String,
+    pub(super) text: String,
     words: Vec<Word>,
     aligned: bool,
 }
 #[derive(Deserialize, Serialize)]
 pub struct Document {
     path: PathBuf,
-    language: String,
+    pub(super) language: String,
     duration: u64,
-    cues: Vec<Cue>,
+    pub(super) cues: Vec<Cue>,
 }
 #[derive(Deserialize)]
 struct Turn {
@@ -255,7 +255,7 @@ fn extract(path: &Path, wav: &Path, start: u64, length: u64, cancel: &AtomicBool
     );
     Ok(duration)
 }
-fn paths(state: &Studio) -> Result<(PathBuf, Option<PathBuf>)> {
+pub(super) fn paths(state: &Studio) -> Result<(PathBuf, Option<PathBuf>)> {
     let db = state.db()?;
     Ok((
         get(&db, "asr_root")?
@@ -264,7 +264,7 @@ fn paths(state: &Studio) -> Result<(PathBuf, Option<PathBuf>)> {
         get(&db, "asr_runtime")?.map(PathBuf::from),
     ))
 }
-fn recognize(
+pub(super) fn recognize(
     path: &Path,
     language: &str,
     root: &Path,
@@ -573,7 +573,7 @@ pub fn transcript_save(state: State<Studio>, id: i64, cues: Vec<Cue>) -> Result<
         })
         .map_err(report)
 }
-fn timestamp(ms: u64, vtt: bool) -> String {
+pub(super) fn timestamp(ms: u64, vtt: bool) -> String {
     format!(
         "{:02}:{:02}:{:02}{}{:03}",
         ms / 3600000,

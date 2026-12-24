@@ -322,7 +322,7 @@ fn prepare(path: &Path, out: &Path, r: &Recipe, cancel: &AtomicBool) -> Result<u
     );
     Ok(size)
 }
-struct Models {
+pub(super) struct Models {
     runtime: tempfile::TempDir,
     root: PathBuf,
 }
@@ -331,6 +331,9 @@ impl Models {
         if r.stem == "mix" && r.noise != "deep" {
             return Ok(None);
         }
+        Ok(Some(Self::load(state, r.stem != "mix", r.noise == "deep")?))
+    }
+    pub(super) fn load(state: &Studio, separate: bool, denoise: bool) -> Result<Self> {
         let (runtime, root) = {
             let db = state.db()?;
             let path = |key| -> Result<PathBuf> {
@@ -340,18 +343,24 @@ impl Models {
             };
             (path("tools_runtime")?, path("tools_models")?)
         };
-        if r.stem != "mix" {
+        if separate {
             moss::verify(&root.join(DEMUCS.0), DEMUCS)?;
         }
-        if r.noise == "deep" {
+        if denoise {
             moss::verify(&root.join(DEEP.0), DEEP)?;
         }
-        Ok(Some(Self {
+        Ok(Self {
             runtime: speech::runtime_copy(&runtime)?,
             root,
-        }))
+        })
     }
-    fn process(&self, input: &Path, out: &Path, demucs: bool, cancel: &AtomicBool) -> Result<()> {
+    pub(super) fn process(
+        &self,
+        input: &Path,
+        out: &Path,
+        demucs: bool,
+        cancel: &AtomicBool,
+    ) -> Result<()> {
         let dir = self.runtime.path();
         let mut cmd = Command::new(dir.join("audiocpp_cli.exe"));
         cmd.current_dir(dir)
@@ -443,7 +452,7 @@ fn render(input: &Path, out: &Path, r: &Recipe, cancel: &AtomicBool) -> Result<(
         "No audio remained after processing",
     )
 }
-fn publish(path: &Path, folder: &Path, name: &str, ext: &str) -> Result<PathBuf> {
+pub(super) fn publish(path: &Path, folder: &Path, name: &str, ext: &str) -> Result<PathBuf> {
     let mut file = tempfile::NamedTempFile::new_in(folder)?;
     std::io::copy(&mut fs::File::open(path)?, &mut file)?;
     for i in 1..=999 {
