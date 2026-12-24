@@ -1,5 +1,12 @@
 # Audio Agent Studio
 
+## 0.15.0 — Integration Hub
+
+- Exchange editable Studio projects with original media and export aligned WAV stems, Resolve FCPXML and a Blender sequencer importer.
+- Import CSV batches as reviewable workflows and manage local connector profiles for ComfyUI, MCP, Ollama and OpenAI-compatible services.
+- Generate OpenCode V2 configuration and manage an opt-in, session-authenticated local REST API backed by the Agent approval queue.
+- Verification note: the official MCP SDK discovered all 23 tools. OpenCode v2.5.1 reported no configured servers in an isolated CLI test; end-to-end CLI discovery remains unverified.
+
 ## 0.14.0 — Production Suite
 
 - Start from eight production templates, import prose or screenplays, and reorder chapters and cues.

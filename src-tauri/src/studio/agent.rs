@@ -34,7 +34,7 @@ const CATALOG:&[(&str,&str,&str)]=&[
  ("get_job_status","Read job result. wait optionally watches progress for up to 30 seconds.","job:i wait:i?"),
  ("cancel_job","Cancel a pending or running job.","job:i"),
 ];
-fn catalog() -> Vec<Value> {
+pub(super) fn catalog() -> Vec<Value> {
     CATALOG.iter().map(|(name,description,fields)|{
  let mut props=json!({});let mut required=vec![];
  for field in fields.split_whitespace(){
@@ -89,7 +89,7 @@ pub(super) fn init(db: &Connection) -> Result<()> {
     )?;
     Ok(())
 }
-fn enabled(db: &Connection) -> Result<bool> {
+pub(super) fn enabled(db: &Connection) -> Result<bool> {
     Ok(get(db, "agent_enabled")?.as_deref() == Some("1"))
 }
 fn jobs(db: &Connection, external: bool, id: Option<i64>) -> Result<Vec<Value>> {
@@ -123,7 +123,7 @@ fn cancel(db: &Connection, id: i64, external: bool) -> Result<Value> {
     ensure!(db.execute("UPDATE agent_jobs SET status=CASE status WHEN 'pending' THEN 'canceled' ELSE 'canceling' END,updated=unixepoch() WHERE id=? AND status IN ('pending','running') AND (?=0 OR external=1)",params![id,external])?==1,"Job unavailable or already ended.");
     Ok(json!({"job":id,"cancelRequested":true}))
 }
-fn call(
+pub(super) fn call(
     db: &Connection,
     method: &str,
     args: &Value,
@@ -285,13 +285,21 @@ fn update(db: &Connection, action: &str, id: i64, value: Value) -> Result<Value>
 #[tauri::command]
 pub fn agent_action(
     state: State<Studio>,
+    server: State<hub::Server>,
     action: String,
     id: i64,
     value: Value,
 ) -> Result<Value, String> {
     state
         .db()
-        .and_then(|db| update(&db, &action, id, value))
+        .and_then(|db| {
+            let disable = action == "enable" && value != true;
+            let result = update(&db, &action, id, value)?;
+            if disable {
+                server.stop()
+            }
+            Ok(result)
+        })
         .map_err(report)
 }
 #[tauri::command]
@@ -384,6 +392,28 @@ fn connect(endpoint: &str, kind: &str, payload: Value) -> Result<Value> {
         }
     };
     match kind {
+        "comfy" => {
+            ensure!(
+                payload.as_object().is_some_and(|nodes| !nodes.is_empty()
+                    && nodes
+                        .values()
+                        .all(|n| n["class_type"].is_string() && n["inputs"].is_object())),
+                "Use ComfyUI API-format workflow JSON."
+            );
+            post(json!({"prompt":payload}), false)
+        }
+        "comfy-history" => {
+            let id = uuid::Uuid::parse_str(payload.as_str().context("Enter prompt ID")?)?;
+            let r = client
+                .get(url.join(&format!("/history/{id}"))?)
+                .send()?
+                .error_for_status()?;
+            ensure!(r.status().is_success(), "Unexpected redirect");
+            let mut bytes = vec![];
+            r.take(1_048_577).read_to_end(&mut bytes)?;
+            ensure!(bytes.len() <= 1_048_576, "History exceeds 1 MiB");
+            Ok(serde_json::from_slice(&bytes)?)
+        }
         "ollama" | "openai" => {
             let model = payload["model"].as_str().context("Enter model")?;
             let prompt = payload["prompt"].as_str().context("Enter prompt")?;

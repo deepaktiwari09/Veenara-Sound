@@ -4,6 +4,7 @@ mod dialogue;
 mod dubbing;
 mod editor;
 mod effects;
+mod hub;
 mod moss;
 mod production;
 mod speech;
@@ -337,6 +338,7 @@ pub fn run() {
             fs::create_dir_all(&workspace)?;
             let db = database(&data.join("studio.sqlite"), &workspace)?;
             app.manage(production::Staging::default());
+            app.manage(hub::Server::default());
             app.manage(Studio {
                 db: Mutex::new(db),
                 data,
@@ -388,6 +390,9 @@ pub fn run() {
             production::production_stage,
             production::production_reset,
             production::production_finish,
+            hub::hub_server,
+            hub::hub_csv,
+            hub::hub_export,
             preference,
             save_project,
             disconnect,

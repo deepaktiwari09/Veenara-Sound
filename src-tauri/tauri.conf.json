@@ -1,7 +1,7 @@
 {
   "productName": "Audio Agent Studio",
   "identifier": "io.github.deepaktiwari09.audioagentstudio",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://127.0.0.1:1420",
@@ -34,6 +34,6 @@
     "active": true,
     "targets": ["msi", "nsis"],
     "icon": ["icons/icon.ico"],
-    "windows": { "wix": { "version": "0.14.0" } }
+    "windows": { "wix": { "version": "0.15.0" } }
   }
 }

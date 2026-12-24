@@ -1,6 +1,6 @@
 [package]
 name = "audio-agent-studio"
-version = "0.14.0"
+version = "0.15.0"
 edition = "2021"
 authors = ["deepaktiwari09"]
 description = "Local audio production workspace"
@@ -12,6 +12,10 @@ custom-protocol = ["tauri/custom-protocol"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+axum = { version="0.8", default-features=false, features= ["http1", "tokio", "json"] }
+tokio = { version="1", features= ["net", "sync"] }
+uuid = { version="1", features= ["v4"] }
+csv = "1"
 base64 = "0.22"
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"

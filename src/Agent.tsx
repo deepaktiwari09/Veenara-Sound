@@ -11,6 +11,7 @@ import {
   type Tool,
 } from "./agentJobs";
 import "./agent.css";
+import { openCode } from "./interchange";
 
 const pretty = (v: unknown) => JSON.stringify(v, null, 2);
 const example = {
@@ -287,7 +288,7 @@ export function Agent({ active }: { active: boolean }) {
               onChange={(e) => void change("enable", 0, e.target.checked)}
             />{" "}
             <label htmlFor="agent-enable">
-              Allow local MCP and JSON-RPC clients
+              Allow local MCP, JSON-RPC and REST clients
             </label>
             <p>
               Clients share external job results and cancellation access. Each
@@ -296,19 +297,7 @@ export function Agent({ active }: { active: boolean }) {
             </p>
             <details>
               <summary>OpenCode configuration</summary>
-              <pre>
-                {pretty({
-                  mcp: {
-                    servers: {
-                      studio: {
-                        type: "local",
-                        command: [state.exe, "--mcp"],
-                        protocol: "legacy",
-                      },
-                    },
-                  },
-                })}
-              </pre>
+              <pre>{pretty(openCode(state.exe))}</pre>
             </details>
           </section>
           <section className="box">

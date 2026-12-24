@@ -23,6 +23,7 @@ import {
   Bot,
   Workflow,
   LibraryBig,
+  Cable,
   PanelLeft,
   Plus,
   Settings,
@@ -49,6 +50,7 @@ import { Dubbing } from "./Dubbing";
 import { Agent } from "./Agent";
 import { WorkflowStudio } from "./WorkflowStudio";
 import { ProductionSuite } from "./ProductionSuite";
+import { IntegrationHub } from "./IntegrationHub";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
@@ -66,6 +68,7 @@ const routes = {
   Agent: Bot,
   "Workflow Studio": Workflow,
   "Production Suite": LibraryBig,
+  "Integration Hub": Cable,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -282,7 +285,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.14.0</span>
+          <span>v0.15.0</span>
         </div>
       </nav>
       <div className="body">
@@ -320,7 +323,9 @@ function App() {
                                 ? "#Workflow Studio"
                                 : busy.startsWith("Production")
                                   ? "#Production Suite"
-                                  : "#Models"
+                                  : busy.startsWith("Integration")
+                                    ? "#Integration Hub"
+                                    : "#Models"
               }
             >
               {busy}
@@ -510,6 +515,9 @@ function App() {
             </div>
             <div hidden={route !== "Production Suite"}>
               <ProductionSuite active={route === "Production Suite"} />
+            </div>
+            <div hidden={route !== "Integration Hub"}>
+              <IntegrationHub active={route === "Integration Hub"} />
             </div>
             <div hidden={route !== "Speech Studio"}>
               <Speech active={route === "Speech Studio"} />

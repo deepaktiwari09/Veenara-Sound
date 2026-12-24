@@ -91,7 +91,7 @@ pub fn production_delete(state: State<Studio>, id: i64, revision: i64) -> Result
 // Only accept canonical editor WAVs. Stage one render at a time so an entire book
 // never has to fit in memory or cross the IPC boundary in one message.
 #[derive(Default)]
-pub struct Staging(Mutex<Option<TempDir>>);
+pub struct Staging(pub(super) Mutex<Option<TempDir>>);
 #[tauri::command]
 pub fn production_reset(stage: State<Staging>, start: bool) -> Result<(), String> {
     *stage.0.lock().map_err(|_| "Restart Studio")? = if start {
@@ -101,7 +101,7 @@ pub fn production_reset(stage: State<Staging>, start: bool) -> Result<(), String
     };
     Ok(())
 }
-fn file(dir: &Path, index: usize, track: usize) -> PathBuf {
+pub(super) fn file(dir: &Path, index: usize, track: usize) -> PathBuf {
     dir.join(format!("{index:03}-{track:02}.wav"))
 }
 #[tauri::command]

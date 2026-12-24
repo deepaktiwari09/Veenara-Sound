@@ -2,6 +2,58 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Integration Hub
+
+### Resolve, Blender and Studio project exchange
+
+Choose a saved Audio Editor timeline, select a Resolve frame rate and click **Export package**. Each export creates a new `Interchange/Studio-*` folder in the workspace. Transfer the whole folder: it contains original media (including any reference video), the editable timeline and stereo 48 kHz PCM16 WAV stems. Each populated track renders from time zero through the timeline end, including muted tracks. Track processing is baked into the stems; overloaded stems are peak-limited individually.
+
+- **DaVinci Resolve:** Import `Resolve.fcpxml` as a timeline. It references absolute WAV paths; relink those files if you move the folder. The sequence is rounded up to a whole frame at 24, 25, 30, 50 or 60 fps.
+- **Blender:** Open `Blender.py` in the Text Editor and run it from the package folder. It adds sequencer sound strips above existing channels at scene start, applies mute/solo choices, extends the scene if needed and imports timeline markers using the scene frame rate.
+- **Studio:** Select `project.json` and all adjacent `.media` files together under **Import Studio project**. Studio creates independent media and project IDs while preserving clip edits, track automation, markers, captions and reference video. Only the latest saved timeline is included, without snapshot history.
+
+### CSV batches
+
+Import a UTF-8 CSV (up to 1 MiB and 32 rows) to create a saved Workflow Studio preset. Choose the workflow template before importing. Use `name,script` or `name,script,takes`. Quote multiline fields and escape embedded quotes by doubling them. An empty takes field requests generation; otherwise supply one space-separated library ID per cue in script order, with `0` for a new take.
+
+```csv
+name,script,takes
+"Opening, platform","MAYA: Is that our train?
+[SFX: Station bell]",0 0
+```
+
+### Local REST API
+
+Turn on **Allow MCP, JSON-RPC and REST clients**, then **Start REST**. Use the displayed `http://127.0.0.1:<port>/v1` base URL and session bearer token with a local non-browser client. REST starts off each launch. Stopping the service or disabling local clients revokes the token. Requests with an Origin header are rejected. Bodies are limited to 1 MiB.
+
+| Method and path | Result |
+| --- | --- |
+| `GET /tools` | Studio tool schemas |
+| `POST /jobs` | `{"method":"audio.list_models","args":{}}` → HTTP 202 with a pending job ID |
+| `GET /jobs` or `GET /jobs/{id}` | External job history or current status and result |
+| `DELETE /jobs/{id}` | Request cancellation |
+
+```powershell
+$headers = @{ Authorization = "Bearer $env:STUDIO_TOKEN" }
+$job = Invoke-RestMethod "$env:STUDIO_URL/jobs" -Method Post -Headers $headers -ContentType application/json -Body '{"method":"audio.list_models","args":{}}'
+# Approve the job in Agent before checking the result.
+Invoke-RestMethod "$env:STUDIO_URL/jobs/$($job.job)" -Headers $headers
+```
+
+### Connector plugins
+
+Choose a built-in driver, edit the local endpoint and request, and save a named profile. Profiles persist in the local WebView, including the input. **Plugin manifest** shows the portable JSON. Imported manifests start disabled; review and enable them before sending. Plugins are declarative profiles for the supported drivers, with no executable extension code. Example:
+
+```json
+{"version":1,"name":"Local assistant","driver":"ollama","endpoint":"http://127.0.0.1:11434/api/chat","model":"your-model","input":"Summarize this scene.","enabled":false}
+```
+
+- `ollama` and `openai`: select a locally served model by name and send a prompt.
+- `mcp`: list tools on a local Streamable HTTP MCP server, enter a tool name in `model` and supply a JSON argument object as the input string. The server must support JSON replies and protocol 2025-11-25.
+- `comfy`: paste an API-format graph from ComfyUI, queue it at `http://127.0.0.1:8188/prompt`, then check `/history/{prompt_id}`. Execution and output files stay with ComfyUI.
+
+These outbound requests go directly to the selected local service. The Agent approval queue applies to inbound Studio jobs. See [OpenCode and JSON-RPC](#opencode-and-json-rpc) for stdio setup.
+
 ## Production Suite
 
 Choose an audiobook, podcast, YouTube narration, Shorts/Reels, documentary, animation, advertisement or game audio template. Each sets initial speaker roles, spacing and an export preset. Shorts and ads show timing warnings at 60 and 30 seconds respectively.
@@ -37,7 +89,7 @@ opencode mcp add studio --global -- "C:\Projects\Audio-Agent-Studio\src-tauri\ta
 opencode mcp list
 ```
 
-The executable uses newline-delimited JSON-RPC 2.0 on stdio (`--mcp` or `--json-rpc`, 256 KiB per request). Classic MCP 2025-11-25 supports `initialize`, `ping`, `tools/list` and `tools/call`. Discovery works while access is off. Enable **Allow local MCP and JSON-RPC clients** to accept requests. All enabled local clients share the external queue, results and cancellation rights; use trusted clients only. Studio-only requests are private to the desktop. Requests and results are stored locally in SQLite. Disabling access blocks further client calls; cancel an active job separately.
+The executable uses newline-delimited JSON-RPC 2.0 on stdio (`--mcp` or `--json-rpc`, 256 KiB per request). Classic MCP 2025-11-25 supports `initialize`, `ping`, `tools/list` and `tools/call`. Discovery works while access is off. Enable **Allow local MCP, JSON-RPC and REST clients** to accept requests. All enabled local clients share the external queue, results and cancellation rights; use trusted clients only. Studio-only requests are private to the desktop. Requests and results are stored locally in SQLite. Disabling access blocks further client calls; cancel an active job separately.
 
 Direct JSON-RPC example (one line per request):
 
