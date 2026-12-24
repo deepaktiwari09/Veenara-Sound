@@ -5,6 +5,7 @@ mod dubbing;
 mod editor;
 mod effects;
 mod moss;
+mod production;
 mod speech;
 mod tools;
 mod transcript;
@@ -99,6 +100,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
     dubbing::init(&db)?;
     agent::init(&db)?;
     workflows::init(&db)?;
+    production::init(&db)?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS screenplays(id TEXT PRIMARY KEY,title TEXT NOT NULL,document TEXT NOT NULL,updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS transcripts(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, document TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     Ok(db)
@@ -334,6 +336,7 @@ pub fn run() {
             let workspace = app.path().document_dir()?.join("Audio Agent Studio");
             fs::create_dir_all(&workspace)?;
             let db = database(&data.join("studio.sqlite"), &workspace)?;
+            app.manage(production::Staging::default());
             app.manage(Studio {
                 db: Mutex::new(db),
                 data,
@@ -378,6 +381,13 @@ pub fn run() {
             workflows::workflow_delete,
             workflows::workflow_export,
             workflows::workflow_write,
+            production::production_list,
+            production::production_open,
+            production::production_save,
+            production::production_delete,
+            production::production_stage,
+            production::production_reset,
+            production::production_finish,
             preference,
             save_project,
             disconnect,

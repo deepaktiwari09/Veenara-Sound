@@ -1,5 +1,11 @@
 # Audio Agent Studio
 
+## 0.14.0 — Production Suite
+
+- Start from eight production templates, import prose or screenplays, and reorder chapters and cues.
+- Build chapters in bulk with shared casting, saved take links and editable Audio Editor timelines.
+- Mix imported music and stems and export chaptered M4B, MP3, AAC, FLAC, WAV masters or isolated WAV tracks.
+
 ## 0.13.0 — Workflow Studio
 
 - Build visual screenplay, dialogue and sound-effect workflows with conditional stages, dependency checks and batch inputs.

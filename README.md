@@ -2,6 +2,17 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Production Suite
+
+Choose an audiobook, podcast, YouTube narration, Shorts/Reels, documentary, animation, advertisement or game audio template. Each sets initial speaker roles, spacing and an export preset. Shorts and ads show timing warnings at 60 and 30 seconds respectively.
+
+1. Name the project. Add chapters manually, import UTF-8 prose with `#` headings and blank lines between paragraphs, or import a screenplay with `SCENE 01`, `NAME: dialogue` and `[SFX: prompt]`. Move chapters up or down to set export order. Use **Save project** to keep drafts.
+2. Assign voices across chapters before linking library takes. Changing a voice clears that speaker's take links. **Build all** generates missing takes serially and saves progress after each take and timeline. After stopping, reopen the project and build again to continue. Blank cues with no linked recording are skipped.
+3. Import your own music or stems (browser-decodable audio, up to 160 MiB per file). Tracks start at zero; music defaults to 25% volume. Preview the mix or open the chapter in Audio Editor to trim, automate and arrange tracks. Rebuilding a changed script replaces arranged cues, including copies sharing their source. Imported tracks remain. Detaching a timeline or deleting a project leaves the editor project and library takes available.
+4. Export to a new folder under `Production exports` in your workspace. M4B combines the chapters in order with embedded titles. MP3, M4A, FLAC and stereo 48 kHz PCM16 WAV produce numbered files per chapter. WAV stems isolate each populated track, including muted tracks. Encoded formats require FFmpeg.
+
+Each project supports 128 chapters, each with up to 128 cues, 16 tracks and five minutes of audio. Split longer sections before building.
+
 ## Workflow Studio
 
 1. Start with **Screenplay to mix & stems**, **Dialogue mix** or **Effects reel**. Edit the screenplay using `NAME (emotion): text`, `SCENE 01` and `[SFX: prompt]`. Add batch items or replace the batch with UTF-8 TXT/Markdown files. Give each input a timeline title. Limits: 32 items, 128 cues per item, 16 tracks and five minutes per timeline.
@@ -60,7 +71,7 @@ All 20 Studio tools return a pending job ID. `audio.list_jobs`, `audio.get_job_s
 5. **Export mix** honors mute and solo. **Track → Export stem** isolates the selected track regardless of mute/solo. Both export full-length, time-aligned stereo 48 kHz PCM16 WAVs. If a render exceeds full scale, both channels are attenuated together and Studio reports the change. Leave headroom if stems need to sum to the original mix.
 6. Wait for **Autosaved** before closing. Open a saved timeline from the top menu. Undo/redo covers 50 edits in the current session. **Snapshots** stores named versions locally; restoring one is undoable. Audio and video imports (up to 160 MiB per file) are copied into SQLite. Removing a clip keeps the media for revisions. Deleting the timeline removes its snapshots and media copies, leaving source files and library takes intact.
 
-Run `node --test tests/timeline.test.mjs` with Node 24+ for timeline and WAV checks. The Rust suite covers snapshot persistence and project cleanup.
+Run `node --test tests/*.test.mjs` with Node 24+ for timeline, WAV, workflow and production checks. The Rust suite covers snapshot persistence and project cleanup.
 
 ## Dialogue Studio
 

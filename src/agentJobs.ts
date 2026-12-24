@@ -148,17 +148,7 @@ export const takeBytes = (kind: string, id: number) =>
     ? speechPreview(id)
     : preview(id, { fade_in: 0, fade_out: 0, crossfade: 0 });
 type Progress = (n: number) => Promise<void>;
-export async function render(
-  t: Timeline,
-  id: number,
-  stems: boolean,
-  progress: Progress,
-  workflow?: {
-    item: number;
-    skip: number;
-    written: (path: string) => Promise<void>;
-  },
-) {
+export async function timelineBuffers(t: Timeline, progress: Progress) {
   const buffers: Sources = new Map();
   for (const asset of new Set(t.clips.map((c) => c.asset))) {
     await progress(1 + Math.floor((buffers.size / t.clips.length) * 20));
@@ -172,6 +162,20 @@ export async function render(
       ),
     );
   }
+  return buffers;
+}
+export async function render(
+  t: Timeline,
+  id: number,
+  stems: boolean,
+  progress: Progress,
+  workflow?: {
+    item: number;
+    skip: number;
+    written: (path: string) => Promise<void>;
+  },
+) {
+  const buffers = await timelineBuffers(t, progress);
   const tracks = stems
     ? t.tracks.filter((row) => t.clips.some((c) => c.track === row.id))
     : [undefined];

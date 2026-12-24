@@ -110,7 +110,13 @@ export function AudioEditor({ active }: { active: boolean }) {
         void task(() => open(doc.id));
     };
     window.addEventListener("agent-timeline", reload);
-    return () => window.removeEventListener("agent-timeline", reload);
+    const openChapter = (event: Event) =>
+      void task(() => open((event as CustomEvent<string>).detail));
+    window.addEventListener("open-chapter", openChapter);
+    return () => {
+      window.removeEventListener("agent-timeline", reload);
+      window.removeEventListener("open-chapter", openChapter);
+    };
   }, [doc.id]);
   const [projects, projectList] = useState<Entries>([]);
   const [versions, versionList] = useState<Entries>([]);
@@ -162,7 +168,7 @@ export function AudioEditor({ active }: { active: boolean }) {
     : 0;
   const [fi, fo] = c ? fades(c) : [0, 0];
   const known = projects.some(([key]) => key === doc.id);
-  const agentBusy = useStudio((s) => s.busy.startsWith("Agent"));
+  const agentBusy = useStudio((s) => /^(Agent|Production)/.test(s.busy));
   const disabled = busy || !active || agentBusy;
   const updating = useRef(false);
   function pause() {
