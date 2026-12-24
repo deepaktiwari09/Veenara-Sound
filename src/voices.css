@@ -27,6 +27,17 @@
   gap: 6px;
   flex: 1 1 240px;
 }
+.lab .mic-row {
+  align-items: flex-end;
+}
+.lab .mic-row label {
+  flex: 1 1 230px;
+  min-width: 0;
+  margin: 0;
+}
+.lab #mic-status:empty {
+  display: none;
+}
 .lab .file input {
   min-width: 0;
   margin: 0;

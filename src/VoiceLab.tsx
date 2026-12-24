@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Mic, Plus, Upload, Users } from "lucide-react";
 import { useStudio } from "./native";
 import { useQueue } from "./queue";
@@ -44,7 +44,76 @@ function Audio({ blob, name }: { blob: Blob; name: string }) {
   );
 }
 
+const micKey = "voiceLab.recordingDevice";
+
+function useRecordingDevice() {
+  const [id, choose] = useState(() => localStorage.getItem(micKey) ?? "");
+  const [inputs, list] = useState<MediaDeviceInfo[]>([]);
+  const [message, notify] = useState("");
+  const revision = useRef(0);
+  const scan = useCallback(async () => {
+    const request = ++revision.current;
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      if (request !== revision.current) return;
+      const audio = devices.filter((d) => d.kind === "audioinput");
+      list(audio.filter((d) => d.deviceId && d.deviceId !== "default"));
+      notify(
+        audio.some((d) => d.label)
+          ? ""
+          : "Allow microphone access to list named devices.",
+      );
+    } catch {
+      if (request === revision.current)
+        notify(
+          "Could not list microphones. Check Windows microphone permissions.",
+        );
+    }
+  }, []);
+  useEffect(() => {
+    void scan();
+    navigator.mediaDevices?.addEventListener("devicechange", scan);
+    return () => {
+      revision.current++;
+      navigator.mediaDevices?.removeEventListener("devicechange", scan);
+    };
+  }, [scan]);
+  const missing = !!id && !inputs.some((d) => d.deviceId === id);
+  function select(value: string) {
+    choose(value);
+    localStorage.setItem(micKey, value);
+  }
+  async function open(discover = false) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio: !discover && id ? { deviceId: { exact: id } } : true,
+      });
+    } catch (e) {
+      void scan();
+      if (e instanceof DOMException && e.name === "NotAllowedError")
+        throw Error(
+          "Microphone access denied. Allow access in Windows and the app, then retry.",
+        );
+      throw Error(
+        "Could not open the microphone. Check its connection or choose another recording device.",
+      );
+    }
+  }
+  async function refresh() {
+    if (!inputs.some((d) => d.label)) {
+      const stream = await open(true);
+      try {
+        await scan();
+      } finally {
+        stream.getTracks().forEach((t) => t.stop());
+      }
+    } else await scan();
+  }
+  return { id, inputs, select, missing, message, open, scan, refresh };
+}
+
 function Editor({ done, copy }: { done: () => void; copy?: Voice }) {
+  const device = useRecordingDevice();
   const [p, set] = useState(copy?.profile ?? blank);
   const [pcm, load] = useState<Int16Array>();
   const [start, from] = useState(0),
@@ -89,12 +158,13 @@ function Editor({ done, copy }: { done: () => void; copy?: Voice }) {
     }
   }
   async function mic() {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const stream = await device.open();
     if (!alive.current) {
       stream.getTracks().forEach((t) => t.stop());
       return;
     }
     try {
+      void device.scan();
       const r = new MediaRecorder(stream);
       recorder.current = r;
       const chunks: Blob[] = [];
@@ -198,6 +268,7 @@ function Editor({ done, copy }: { done: () => void; copy?: Voice }) {
         </button>
       </div>
       <fieldset disabled={busy || recording}>
+        <legend>Reference audio</legend>
         <div className="row">
           <label className="file">
             <Upload />
@@ -212,11 +283,53 @@ function Editor({ done, copy }: { done: () => void; copy?: Voice }) {
               }}
             />
           </label>
-          <button type="button" onClick={() => void action(mic)}>
+        </div>
+        <div className="row mic-row">
+          <label htmlFor="voice-mic">
+            Recording device
+            <select
+              id="voice-mic"
+              name="microphone"
+              value={device.id}
+              aria-describedby="mic-status"
+              onChange={(e) => {
+                fail("");
+                device.select(e.target.value);
+              }}
+            >
+              <option value="">Windows default</option>
+              {device.missing && (
+                <option value={device.id}>Saved input unavailable</option>
+              )}
+              {device.inputs.map((d, i) => (
+                <option key={d.deviceId} value={d.deviceId}>
+                  {d.label || `Microphone ${i + 1}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={() => void action(device.refresh)}>
+            {device.inputs.some((d) => d.label)
+              ? "Refresh"
+              : "Allow microphone access"}
+          </button>
+          <button
+            type="button"
+            disabled={device.missing}
+            onClick={() => void action(mic)}
+          >
             <Mic />
             Record · 30 s max
           </button>
         </div>
+        <p role="status" id="mic-status">
+          {recording
+            ? `Recording · ${recorder.current?.stream.getAudioTracks()[0]?.label || "Microphone"}`
+            : device.message ||
+              (device.missing
+                ? "Reconnect your saved microphone or select another input."
+                : "")}
+        </p>
       </fieldset>
       {recording && (
         <button type="button" onClick={() => recorder.current?.stop()}>

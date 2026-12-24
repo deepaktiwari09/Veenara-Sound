@@ -255,7 +255,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.5.0</span>
+          <span>v0.5.1</span>
         </div>
       </nav>
       <div className="body">

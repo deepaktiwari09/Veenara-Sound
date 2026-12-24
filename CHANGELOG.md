@@ -1,5 +1,9 @@
 # Audio Agent Studio
 
+## 0.5.1 — Recording devices
+
+- Choose a Voice Lab recording input or follow the Windows default. The app remembers your choice locally, updates the list on device changes and blocks recording when a specific saved input is unavailable.
+
 ## 0.5.0 — Voice Lab
 
 - Create character profiles, organize them by folder and tags, and assign project-specific aliases.

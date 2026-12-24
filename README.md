@@ -4,6 +4,8 @@ Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](
 
 ## Voice Lab
 
+Under **Create or import → Recording device**, choose Windows default or a specific microphone. If names are hidden, select **Allow microphone access** to list inputs without recording. The choice is remembered on this device. Reconnect a missing input or select another before recording.
+
 - Open **Voice Lab → Create or import**. Save a character as a delivery preset, or add a reference for Drama-3 cloning. **Apply description** recognizes English cues such as “fast, excited” or “calm, soft” and sets editable speed, volume and expression. The pinned runtime supports TTS and cloning, not text-to-identity design.
 - Choose a browser-decodable audio file (3–120 seconds, up to 32 MiB) or record up to 30 seconds with microphone access. Trim to 3–20 seconds. Check the trimmed player, peak, RMS and clipping count, then enter the exact transcript and authorization record. Studio saves a local mono 44.1 kHz copy without changing the source.
 - Filter by folder, tag or character. Select a project to set aliases for its cast. Clear an alias by saving a blank value. **Use in speech** applies the selected settings to the current script. **Compare voices** generates two separate previews using the same text; each is saved in speech history. Cloning runs on demand without training a model.
