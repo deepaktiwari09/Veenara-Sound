@@ -13,6 +13,7 @@ import {
   Home,
   Moon,
   Mic,
+  Users,
   PanelLeft,
   Plus,
   Settings,
@@ -29,6 +30,7 @@ import {
 } from "./native";
 import { Models } from "./Models";
 import { Speech } from "./Speech";
+import { VoiceLab } from "./VoiceLab";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
@@ -36,6 +38,7 @@ import "./style.css";
 const routes = {
   Home,
   "Speech Studio": Mic,
+  "Voice Lab": Users,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -252,7 +255,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.4.0</span>
+          <span>v0.5.0</span>
         </div>
       </nav>
       <div className="body">
@@ -425,6 +428,7 @@ function App() {
               </>
             )}
             {route === "Sound Effects" && <Effects />}
+            {route === "Voice Lab" && <VoiceLab />}
             <div hidden={route !== "Speech Studio"}>
               <Speech active={route === "Speech Studio"} />
             </div>

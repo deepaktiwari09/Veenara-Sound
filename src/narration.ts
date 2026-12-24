@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 
 export const draft = {
+  voice: null as number | null,
   source: "",
   language: "Auto",
   style: "neutral",

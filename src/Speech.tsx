@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import WaveSurfer from "wavesurfer.js";
+import { useVoices, settings, label, type Voice } from "./voices";
 import { listen } from "@tauri-apps/api/event";
 import { Mic, Download, Pause, RotateCcw } from "lucide-react";
 import { useStudio } from "./native";
@@ -92,6 +93,19 @@ export function Speech({ active }: { active: boolean }) {
   const jobs = useQueue((s) => s.jobs.length);
   const [input, set] = useState(draft);
   const [seed, chooseSeed] = useState(123);
+  const { items, project, refresh, next } = useVoices();
+  function apply(v?: Voice) {
+    set((current) => ({ ...current, ...settings(v) }));
+    if (v) chooseSeed(v.profile.seed);
+  }
+  useEffect(() => {
+    if (!active) return;
+    void refresh().catch((e) => say(String(e)));
+    if (next) {
+      apply(items.find((v) => v.id === next));
+      useVoices.setState({ next: null });
+    }
+  }, [active, next]);
   const [count, setCount] = useState(1);
   const [batch, setBatch] = useState(false);
   const [takes, list] = useState<Recording[]>([]);
@@ -265,7 +279,28 @@ export function Speech({ active }: { active: boolean }) {
           </label>
         </div>
         <div className="controls">
-          <h2>Invented voice</h2>
+          <label>
+            Voice
+            <select
+              value={input.voice ?? ""}
+              onChange={(e) =>
+                apply(items.find((v) => v.id === Number(e.target.value)))
+              }
+            >
+              <option value="">Invented voice</option>
+              {input.voice && !items.some((v) => v.id === input.voice) && (
+                <option value={input.voice}>Unavailable #{input.voice}</option>
+              )}
+              {items.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {label(v)} · {v.seconds ? "Clone" : "Preset"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <a href="#Voice Lab">
+            {project ? `Aliases: ${project} · ` : ""}Manage voices →
+          </a>
           <div className="fx-pair">
             <label>
               Language
@@ -371,6 +406,7 @@ export function Speech({ active }: { active: boolean }) {
           <section className="audition">
             <h2>
               Take {take.id} · {take.recipe.language}
+              {take.recipe.voice && ` · Voice #${take.recipe.voice}`}
             </h2>
             {active && <Player key={take.id} take={take} />}
             <p>

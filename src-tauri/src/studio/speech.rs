@@ -122,6 +122,8 @@ struct Line {
 }
 #[derive(Deserialize, Serialize)]
 pub struct Script {
+    #[serde(default)]
+    voice: Option<i64>,
     source: String,
     language: String,
     style: String,
@@ -215,6 +217,7 @@ fn process(wav: &Path, speed: f32, volume: i32) -> Result<Vec<u8>> {
 fn render_line(
     model: &Path,
     dir: &Path,
+    reference: Option<&str>,
     script: &Script,
     line: &Line,
     cancel: &AtomicBool,
@@ -230,7 +233,28 @@ fn render_line(
     } else {
         format!("[{}] {}", script.style, line.text)
     };
-    let mut child = Command::new(dir.join("audiocpp_cli.exe"))
+    let mut cmd = Command::new(dir.join("audiocpp_cli.exe"));
+    if let Some(transcript) = reference {
+        cmd.arg("--voice-ref")
+            .arg(dir.join("reference.wav"))
+            .arg("--request-option")
+            .arg(format!("reference_text={transcript}"))
+            .args([
+                "--session-option",
+                "fish_drama3.codec_encoder_f32_accumulation=true",
+                "--session-option",
+                "fish_drama3.codec_encoder_chunk_samples=65536",
+                "--session-option",
+                "fish_drama3.backbone_prefill_cache_mb=64",
+                "--session-option",
+                "fish_drama3.tower_prefill_cache_mb=64",
+                "--request-option",
+                "text_chunk_mode=endline",
+                "--request-option",
+                "skip_empty_chunks=false",
+            ]);
+    }
+    let mut child = cmd
         .current_dir(dir)
         .creation_flags(0x08000000)
         .env("HF_HUB_OFFLINE", "1")
@@ -239,7 +263,7 @@ fn render_line(
         .env("TMP", temp.path())
         .args([
             "--task",
-            "tts",
+            if reference.is_some() { "clon" } else { "tts" },
             "--family",
             "fish_drama3",
             "--backend",
@@ -267,7 +291,11 @@ fn render_line(
             "--session-option",
             "fish_drama3.cpu_expert_layers=8",
             "--session-option",
-            "fish_drama3.context_length=1024",
+            if reference.is_some() {
+                "fish_drama3.context_length=2048"
+            } else {
+                "fish_drama3.context_length=1024"
+            },
             "--session-option",
             "fish_drama3.kv_cache_type=f16",
             "--request-option",
@@ -277,7 +305,11 @@ fn render_line(
             "--request-option",
             "temperature=1.0",
             "--request-option",
-            "text_chunk_size=128",
+            if reference.is_some() {
+                "text_chunk_size=256"
+            } else {
+                "text_chunk_size=128"
+            },
             "--out-format",
             "float32",
             "--out",
@@ -386,6 +418,7 @@ pub async fn narrate(
                         && old.speed == script.speed
                         && old.volume == script.volume
                         && old.style == script.style
+                        && old.voice == script.voice
                         && old
                             .lines
                             .iter()
@@ -404,6 +437,12 @@ pub async fn narrate(
         effects::ffmpeg()?;
         preflight()?;
         let dir = prepare(&model, &runtime)?;
+        let reference = if let Some(id) = script.voice {
+            let db = state.db()?;
+            voices::reference(&db, id, dir.path())?
+        } else {
+            None
+        };
         let mut clips = vec![];
         for (i, line) in script.lines.iter().enumerate() {
             ensure!(!state.cancel.load(Ordering::Relaxed), "Speech canceled");
@@ -413,8 +452,15 @@ pub async fn narrate(
             } else {
                 app.emit("speech-progress", (i + 1, script.lines.len()))?;
                 clips.push(
-                    render_line(&model, dir.path(), &script, line, &state.cancel)
-                        .with_context(|| format!("Segment {}", i + 1))?,
+                    render_line(
+                        &model,
+                        dir.path(),
+                        reference.as_deref(),
+                        &script,
+                        line,
+                        &state.cancel,
+                    )
+                    .with_context(|| format!("Segment {}", i + 1))?,
                 );
             }
         }
@@ -426,16 +472,25 @@ pub async fn narrate(
     .map_err(|e| e.to_string())?
     .map_err(report)
 }
+pub(super) fn wave(pcm: &[u8]) -> Vec<u8> {
+    let mut wav=b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x44\xAC\0\0\x88\x58\x01\0\x02\0\x10\0data\0\0\0\0".to_vec();
+    wav.extend_from_slice(pcm);
+    set_size(&mut wav);
+    wav
+}
+fn set_size(wav: &mut [u8]) {
+    let size = wav.len() as u32;
+    wav[4..8].copy_from_slice(&(size - 8).to_le_bytes());
+    wav[40..44].copy_from_slice(&(size - 44).to_le_bytes());
+}
 fn joined(db: &Connection, id: i64) -> Result<Vec<u8>> {
     let script = read_script(db, id)?;
-    let mut wav=b"RIFF\0\0\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x44\xAC\0\0\x88\x58\x01\0\x02\0\x10\0data\0\0\0\0".to_vec();
+    let mut wav = wave(&[]);
     for (i, line) in script.lines.iter().enumerate() {
         wav.extend(part(db, id, i)?);
         wav.resize(wav.len() + line.pause as usize * 44100 / 1000 * 2, 0);
     }
-    let size = wav.len() as u32;
-    wav[4..8].copy_from_slice(&(size - 8).to_le_bytes());
-    wav[40..44].copy_from_slice(&(size - 44).to_le_bytes());
+    set_size(&mut wav);
     Ok(wav)
 }
 #[tauri::command]
@@ -500,6 +555,7 @@ mod tests {
     use super::*;
     fn example() -> Script {
         Script {
+            voice: None,
             source: "नमस्ते। Hello.".into(),
             language: "Hinglish".into(),
             style: "neutral".into(),

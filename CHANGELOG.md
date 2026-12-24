@@ -1,5 +1,12 @@
 # Audio Agent Studio
 
+## 0.5.0 — Voice Lab
+
+- Create character profiles, organize them by folder and tags, and assign project-specific aliases.
+- Import or record references, trim and inspect levels, and store transcripts and authorization records alongside the selected audio.
+- Apply delivery presets in Speech Studio, route references to Drama-3 cloning, and compare two profiles on a shared script.
+- Import and export portable JSON profiles. Existing speech history and sound effects remain available.
+
 ## 0.4.0 — Speech Studio
 
 - Connect and verify external Drama-3 V2 Q2_K/Q8 weights and audio.cpp 0.9.4 Vulkan.

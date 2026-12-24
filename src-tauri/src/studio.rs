@@ -1,6 +1,7 @@
 mod effects;
 mod moss;
 mod speech;
+mod voices;
 use anyhow::{ensure, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
@@ -78,6 +79,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
         "INSERT OR IGNORE INTO settings VALUES ('workspace',?)",
         [workspace.to_string_lossy()],
     )?;
+    voices::init(&db)?;
     Ok(db)
 }
 fn get(db: &Connection, key: &str) -> Result<Option<String>> {
@@ -346,6 +348,12 @@ pub fn run() {
             speech::speech_history,
             speech::speech_preview,
             speech::speech_export,
+            voices::voice_list,
+            voices::voice_save,
+            voices::voice_audio,
+            voices::voice_export,
+            voices::voice_delete,
+            voices::voice_alias,
             effects::export_audio
         ])
         .run(tauri::generate_context!())

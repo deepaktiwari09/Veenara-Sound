@@ -2,11 +2,19 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Voice Lab
+
+- Open **Voice Lab → Create or import**. Save a character as a delivery preset, or add a reference for Drama-3 cloning. **Apply description** recognizes English cues such as “fast, excited” or “calm, soft” and sets editable speed, volume and expression. The pinned runtime supports TTS and cloning, not text-to-identity design.
+- Choose a browser-decodable audio file (3–120 seconds, up to 32 MiB) or record up to 30 seconds with microphone access. Trim to 3–20 seconds. Check the trimmed player, peak, RMS and clipping count, then enter the exact transcript and authorization record. Studio saves a local mono 44.1 kHz copy without changing the source.
+- Filter by folder, tag or character. Select a project to set aliases for its cast. Clear an alias by saving a blank value. **Use in speech** applies the selected settings to the current script. **Compare voices** generates two separate previews using the same text; each is saved in speech history. Cloning runs on demand without training a model.
+- **Duplicate & edit** saves a separate profile. Deleting a voice removes its reference and aliases. Existing narration audio remains playable but retakes require the original profile. **Export JSON** includes any reference audio, transcript and authorization in an unencrypted `aas-voice-1` file. Import through **Create or import** and enter a fresh authorization record. Project aliases stay local.
+- Voice Lab adds tables to the existing schema 3 database. Run `cargo test --release --manifest-path src-tauri/Cargo.toml voices:: -- --include-ignored` with `DRAMA_FIXTURES` set as below to check alias isolation and reference preparation.
+
 ## Speech Studio
 
 1. In **Models → Drama-3 → Use existing model**, select the 17.05 GB Drama-3 V2 Q2_K experts / Q8 backbone GGUF and the Windows Vulkan audio.cpp 0.9.4 folder containing `audiocpp_cli.exe`, its DLLs and LICENSE. Reconnect older path-only registrations. You need FFmpeg on PATH, a compatible Vulkan device 0 and 20 GiB available RAM. See the model's Fish Audio Community License.
 2. Write a script. New paragraphs introduce a 350 ms gap. Insert `[pause:500]` after text for an explicit pause in milliseconds (maximum 5000). Enter case-sensitive dictionary substitutions as `term = spoken form`, one per line. Normalization standardizes Unicode, spacing and quotes.
-3. Language guides sentence splitting, not translation or accent. Expression tags are experimental. Seeds control sampling, not speaker identity. The adapter uses invented voices with eight CPU expert layers and Vulkan. Named voices and cloning are not supported here.
+3. Select an invented voice, delivery preset or reference profile. Language guides sentence splitting, not translation or accent. Expression tags are experimental. Seeds control sampling, not speaker identity. The adapter uses eight CPU expert layers and Vulkan.
 4. Each narration can contain 64 segments of up to 180 characters each. Long sentences split at word boundaries. **Batch** makes each line a separate recording. Choose up to four takes per line, 16 recordings and 128 segments total. Jobs run serially. Cancellation or failure preserves completed recordings.
 5. Preview or export a history item. **Retake** regenerates only the chosen segment with the next seed and saves a new version. **Edit script** restores the source and settings. SQLite stores mono 44.1 kHz PCM16 after speed and gain processing.
 
