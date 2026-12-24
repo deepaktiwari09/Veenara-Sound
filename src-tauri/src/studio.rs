@@ -1,0 +1,318 @@
+mod moss;
+use anyhow::{ensure, Result};
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::Serialize;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::{atomic::AtomicBool, Mutex},
+};
+use tauri::{Manager, State};
+
+struct Studio {
+    db: Mutex<Connection>,
+    data: PathBuf,
+    transfer: Mutex<()>,
+    paused: AtomicBool,
+}
+
+#[derive(Serialize)]
+struct Project {
+    name: String,
+    notes: String,
+    updated: i64,
+}
+
+#[derive(Serialize)]
+struct Snapshot {
+    workspace: String,
+    theme: String,
+    compact: bool,
+    projects: Vec<Project>,
+    moss: Option<String>,
+    managed: bool,
+    drama: Option<String>,
+}
+
+fn report(error: anyhow::Error) -> String {
+    log::error!("{error:#}");
+    format!("{error:#}")
+}
+
+fn database(path: &Path, workspace: &Path) -> Result<Connection> {
+    let db = Connection::open(path)?;
+    let version: i32 = db.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    ensure!(
+        version <= 1,
+        "This database requires a newer Studio version."
+    );
+    if version == 0 {
+        db.execute_batch("BEGIN;
+          CREATE TABLE settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+          CREATE TABLE projects(workspace TEXT NOT NULL,name TEXT COLLATE NOCASE NOT NULL,
+            notes TEXT NOT NULL DEFAULT '', updated INTEGER NOT NULL DEFAULT(unixepoch()),PRIMARY KEY(workspace,name));
+          PRAGMA user_version=1; COMMIT;")?;
+    }
+    db.execute(
+        "INSERT OR IGNORE INTO settings VALUES ('workspace',?)",
+        [workspace.to_string_lossy()],
+    )?;
+    Ok(db)
+}
+fn get(db: &Connection, key: &str) -> Result<Option<String>> {
+    Ok(db
+        .query_row("SELECT value FROM settings WHERE key=?", [key], |r| {
+            r.get(0)
+        })
+        .optional()?)
+}
+fn put(db: &Connection, key: &str, value: &str) -> Result<()> {
+    db.execute("INSERT OR REPLACE INTO settings VALUES (?,?)", [key, value])?;
+    Ok(())
+}
+impl Studio {
+    fn db(&self) -> Result<std::sync::MutexGuard<'_, Connection>> {
+        self.db
+            .lock()
+            .map_err(|_| anyhow::anyhow!("Restart Studio to reopen the database."))
+    }
+    fn snapshot(&self) -> Result<Snapshot> {
+        let db = self.db()?;
+        let workspace = get(&db, "workspace")?.unwrap_or_default();
+        let mut stmt=db.prepare("SELECT name,notes,updated FROM projects WHERE workspace=? ORDER BY updated DESC,rowid DESC")?;
+        let projects = stmt
+            .query_map([&workspace], |r| {
+                Ok(Project {
+                    name: r.get(0)?,
+                    notes: r.get(1)?,
+                    updated: r.get(2)?,
+                })
+            })?
+            .collect::<Result<Vec<_>, _>>()?;
+        let moss = get(&db, "moss")?;
+        Ok(Snapshot {
+            workspace,
+            projects,
+            theme: get(&db, "theme")?.unwrap_or("light".into()),
+            compact: get(&db, "compact")?.as_deref() == Some("true"),
+            managed: moss
+                .as_deref()
+                .is_some_and(|p| Path::new(p) == self.data.join("moss-v2")),
+            moss,
+            drama: get(&db, "drama")?,
+        })
+    }
+}
+#[tauri::command]
+fn snapshot(state: State<Studio>) -> Result<Snapshot, String> {
+    state.snapshot().map_err(report)
+}
+
+#[tauri::command]
+fn preference(state: State<Studio>, key: String, value: String) -> Result<(), String> {
+    (|| {
+        match key.as_str() {
+            "theme" => ensure!(matches!(value.as_str(), "light" | "dark"), "Invalid theme"),
+            "compact" => ensure!(matches!(value.as_str(), "true" | "false"), "Invalid layout"),
+            "workspace" => ensure!(
+                Path::new(&value).is_absolute() && Path::new(&value).is_dir(),
+                "Select an existing workspace folder."
+            ),
+            "drama" => {
+                use std::io::Read;
+                let path = Path::new(&value);
+                let mut header = [0; 4];
+                ensure!(
+                    path.is_absolute() && path.is_file(),
+                    "Select a local GGUF file."
+                );
+                fs::File::open(path)?.read_exact(&mut header)?;
+                ensure!(&header == b"GGUF", "Expected a GGUF model file.");
+            }
+            _ => anyhow::bail!("Unknown preference"),
+        }
+        let db = state.db()?;
+        put(&db, &key, &value)
+    })()
+    .map_err(report)
+}
+#[tauri::command]
+fn disconnect(state: State<Studio>, model: String) -> Result<(), String> {
+    (|| {
+        let _lock = state
+            .transfer
+            .try_lock()
+            .map_err(|_| anyhow::anyhow!("Finish model setup first."))?;
+        ensure!(matches!(model.as_str(), "moss" | "drama"), "Unknown model");
+        state
+            .db()?
+            .execute("DELETE FROM settings WHERE key=?", [model])?;
+        Ok(())
+    })()
+    .map_err(report)
+}
+fn project(db: &Connection, workspace: &str, name: &str, notes: Option<String>) -> Result<()> {
+    ensure!(
+        get(db, "workspace")?.as_deref() == Some(workspace),
+        "Workspace changed; reopen the project."
+    );
+    ensure!(
+        !name.is_empty()
+            && name.len() <= 120
+            && name.trim() == name
+            && !name.ends_with('.')
+            && !name.contains(['/', '\\', ':', '*', '?', '"', '<', '>', '|'])
+            && !name.chars().any(char::is_control),
+        "Use a valid Windows folder name."
+    );
+    if let Some(text) = notes {
+        ensure!(
+            db.execute(
+                "UPDATE projects SET notes=?,updated=unixepoch() WHERE workspace=? AND name=?",
+                params![text, workspace, name]
+            )? == 1,
+            "Unknown project"
+        );
+    } else {
+        let dir = Path::new(workspace).join(name);
+        fs::create_dir(&dir)?;
+        if let Err(e) = db.execute(
+            "INSERT INTO projects(workspace,name) VALUES (?,?)",
+            params![workspace, name],
+        ) {
+            let _ = fs::remove_dir(dir);
+            return Err(e.into());
+        }
+    }
+    Ok(())
+}
+#[tauri::command]
+fn save_project(
+    state: State<Studio>,
+    workspace: String,
+    name: String,
+    notes: Option<String>,
+) -> Result<(), String> {
+    state
+        .db()
+        .and_then(|db| project(&db, &workspace, &name, notes))
+        .map_err(report)
+}
+
+#[derive(Serialize)]
+struct Hardware {
+    cpu: String,
+    ram: u64,
+    free: u64,
+    disk: Option<u64>,
+    gpu: String,
+    ffmpeg: bool,
+}
+#[tauri::command]
+async fn hardware(state: State<'_, Studio>) -> Result<Hardware, String> {
+    let data = state.data.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::os::windows::process::CommandExt;
+        use sysinfo::{Disks, System};
+        let mut s = System::new();
+        s.refresh_memory();
+        s.refresh_cpu_all();
+        let disks = Disks::new_with_refreshed_list();
+        let disk = disks
+            .iter()
+            .filter(|d| data.starts_with(d.mount_point()))
+            .max_by_key(|d| d.mount_point().as_os_str().len())
+            .map(|d| d.available_space());
+        let gpu = std::process::Command::new("powershell.exe")
+            .creation_flags(0x08000000)
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "(Get-CimInstance Win32_VideoController).Name -join ', '",
+            ])
+            .output()
+            .ok()
+            .filter(|o| o.status.success())
+            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            .unwrap_or_default();
+        let ffmpeg = std::env::var_os("PATH")
+            .is_some_and(|p| std::env::split_paths(&p).any(|dir| dir.join("ffmpeg.exe").is_file()));
+        Hardware {
+            gpu,
+            cpu: s
+                .cpus()
+                .first()
+                .map(|c| c.brand().to_owned())
+                .unwrap_or_default(),
+            ram: s.total_memory(),
+            free: s.available_memory(),
+            disk,
+            ffmpeg,
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(
+            tauri_plugin_log::Builder::new()
+                .level(log::LevelFilter::Info)
+                .build(),
+        )
+        .setup(|app| {
+            let data = app.path().app_local_data_dir()?;
+            fs::create_dir_all(&data)?;
+            let workspace = app.path().document_dir()?.join("Audio Agent Studio");
+            fs::create_dir_all(&workspace)?;
+            let db = database(&data.join("studio.sqlite"), &workspace)?;
+            app.manage(Studio {
+                db: Mutex::new(db),
+                data,
+                transfer: Mutex::new(()),
+                paused: AtomicBool::new(false),
+            });
+            log::info!("Studio database ready");
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            preference,
+            save_project,
+            disconnect,
+            hardware,
+            moss::setup_moss,
+            moss::pause
+        ])
+        .run(tauri::generate_context!())
+        .expect("Unable to start Audio Agent Studio");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn projects_survive_restart_and_stay_in_workspace() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("studio.sqlite");
+        let workspace = dir.path().to_str().unwrap();
+        let db = database(&path, dir.path())?;
+        project(&db, workspace, "Take 1", None)?;
+        assert!(project(&db, workspace, "Take 1", None).is_err());
+        assert!(project(&db, workspace, "../escape", None).is_err());
+        project(&db, workspace, "Take 1", Some("hello".into()))?;
+        put(&db, "theme", "dark")?;
+        drop(db);
+        let db = database(&path, dir.path())?;
+        assert_eq!(get(&db, "theme")?.as_deref(), Some("dark"));
+        assert_eq!(
+            db.query_row("SELECT notes FROM projects", [], |r| r.get::<_, String>(0))?,
+            "hello"
+        );
+        put(&db, "workspace", "other")?;
+        assert!(project(&db, workspace, "Take 1", Some(String::new())).is_err());
+        Ok(())
+    }
+}
