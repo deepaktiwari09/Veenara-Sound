@@ -544,7 +544,7 @@ export function AudioEditor({ active }: { active: boolean }) {
           </select>
           <button onClick={() => void task(() => open())}>
             <Plus />
-            New
+            New timeline
           </button>
           <input
             aria-label="Timeline title"
@@ -607,9 +607,12 @@ export function AudioEditor({ active }: { active: boolean }) {
               }}
             />
           ))}
-          <button onClick={() => audio.current?.click()}>
+          <button
+            className={!doc.clips.length ? "primary" : undefined}
+            onClick={() => audio.current?.click()}
+          >
             <Plus />
-            Audio
+            Import audio
           </button>
           <select
             aria-label="Insert library take"

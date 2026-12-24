@@ -379,7 +379,7 @@ export function Dialogue({ active }: { active: boolean }) {
             onClick={() => reset(book())}
           >
             <Plus />
-            New
+            New script
           </button>
           <input
             className="grow"
@@ -457,10 +457,12 @@ export function Dialogue({ active }: { active: boolean }) {
               <button
                 onClick={() => write(all.length ? screenplay(doc.scenes) : "")}
               >
-                Screenplay editor
+                {all.length ? "Edit screenplay" : "Write a screenplay"}
               </button>
               {!all.length && (
-                <button onClick={() => write(sample)}>Try example</button>
+                <button className="primary" onClick={() => write(sample)}>
+                  Try a sample scene
+                </button>
               )}
               <button disabled={!all.length} onClick={() => exportFile(true)}>
                 <Download />

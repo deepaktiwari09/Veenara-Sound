@@ -247,6 +247,7 @@ function Connectors({ task }: { task: Task }) {
 }
 
 export function IntegrationHub({ active }: { active: boolean }) {
+  const [view, switchView] = useState("Timeline exchange");
   const { run, busy } = useStudio();
   const [state, agent] = useState<AgentState>();
   const [session, store] = useState<Session>(null);
@@ -303,6 +304,22 @@ export function IntegrationHub({ active }: { active: boolean }) {
   }
   return (
     <div className="agent hub">
+      <div className="views" role="group" aria-label="Integration tools">
+        {[
+          "Timeline exchange",
+          "CSV batches",
+          "OpenCode & REST",
+          "Connectors",
+        ].map((name) => (
+          <button
+            key={name}
+            aria-pressed={view === name}
+            onClick={() => switchView(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
       <div role="status">{status}</div>
       {progress !== null && (
         <div className="row">
@@ -317,8 +334,15 @@ export function IntegrationHub({ active }: { active: boolean }) {
         </div>
       )}
       <fieldset disabled={!!busy}>
-        <section className="box">
+        <section className="box" hidden={view !== "Timeline exchange"}>
           <h2>Timeline exchange</h2>
+          {!projects.length && (
+            <p className="setup-note">
+              No saved timelines.{" "}
+              <a href="#Audio Editor">Add audio in Audio Editor</a> or import a
+              package below.
+            </p>
+          )}
           <p>
             Send aligned WAV stems to DaVinci Resolve or Blender. The package
             also includes the editable Studio timeline and copies of its
@@ -397,8 +421,17 @@ export function IntegrationHub({ active }: { active: boolean }) {
             separate copy.
           </small>
         </section>
-        <section className="box">
+        <section className="box" hidden={view !== "CSV batches"}>
           <h2>CSV batch import</h2>
+          <details>
+            <summary>Show example CSV</summary>
+            <pre>
+              {'name,script,takes\n"Morning","ARIA: Good morning!\\n[SFX: Birds calling]",0 0'.replace(
+                "\\n",
+                "\n",
+              )}
+            </pre>
+          </details>
           <p id="hub-csv-help">
             UTF-8 columns: name,script,takes. The last column is optional.
             Separate IDs with spaces; 0 requests a new take. Review up to 32
@@ -430,7 +463,7 @@ export function IntegrationHub({ active }: { active: boolean }) {
           </div>
         </section>
         {state && (
-          <section className="box">
+          <section className="box" hidden={view !== "OpenCode & REST"}>
             <h2>Local clients · {state.tools.length} tools</h2>
             <p>
               Review new jobs in <a href="#Agent">Agent</a>. Local clients share
@@ -482,13 +515,33 @@ export function IntegrationHub({ active }: { active: boolean }) {
                 </p>
               </>
             )}
-            <details>
+            <details open>
               <summary>OpenCode · opencode.json</summary>
+              <p>
+                Merge the studio entry into mcp.servers in your project’s
+                opencode.json. Run <code>opencode mcp list</code> from that
+                folder. If the service just started, run the command again after
+                initialization.
+              </p>
               <pre>{pretty(openCode(state.exe))}</pre>
+              <button
+                onClick={() =>
+                  task(async () => {
+                    await navigator.clipboard.writeText(
+                      pretty(openCode(state.exe)),
+                    );
+                    return "OpenCode configuration copied.";
+                  })
+                }
+              >
+                Copy configuration
+              </button>
             </details>
           </section>
         )}
-        <Connectors task={task} />
+        <div hidden={view !== "Connectors"}>
+          <Connectors task={task} />
+        </div>
       </fieldset>
     </div>
   );

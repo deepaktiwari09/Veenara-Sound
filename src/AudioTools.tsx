@@ -345,8 +345,9 @@ export function AudioTools({ active }: { active: boolean }) {
         <div>
           <section className="audition">
             <div className="row">
-              <h2>Source files · {files.length}/16</h2>
+              <h2>1. Source files · {files.length}/16</h2>
               <button
+                className={!files.length ? "primary" : undefined}
                 disabled={locked || files.length >= 16}
                 onClick={() => void add()}
               >
@@ -439,6 +440,7 @@ export function AudioTools({ active }: { active: boolean }) {
             )}
           </section>
           <fieldset disabled={locked} className="audition">
+            <h2>2. Adjust audio</h2>
             <div className="row tool-tabs">
               {tabs.map((t) => (
                 <button
@@ -577,7 +579,7 @@ export function AudioTools({ active }: { active: boolean }) {
         </div>
         <div>
           <fieldset disabled={locked} className="audition tool-output">
-            <h2>Export</h2>
+            <h2>3. Export</h2>
             <label>
               Mode
               <select

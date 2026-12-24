@@ -297,6 +297,9 @@ export function Dubbing({ active }: { active: boolean }) {
           </p>
         </details>
         <section className="box">
+          <h2>
+            {entry ? "Source video" : "Start a dub or open a saved project"}
+          </h2>
           <div className="row">
             <select
               aria-label="Dubbing project"
@@ -323,7 +326,7 @@ export function Dubbing({ active }: { active: boolean }) {
               value={language}
               onChange={(e) => lang(e.target.value)}
             >
-              <option value="auto">Detect language</option>
+              <option value="auto">Detect source language</option>
               {options}
             </select>
             <label>

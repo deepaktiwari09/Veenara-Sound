@@ -96,9 +96,30 @@ export function Models() {
   return (
     <>
       <p>
-        Install models separately or connect existing files.{" "}
         <a href="#Hardware">Check hardware →</a>
       </p>
+      <div className="views" role="group" aria-label="Choose a task">
+        {Object.entries({
+          "All models": "",
+          Speech: "drama",
+          "Sound effects": "moss",
+          "Voice conversion": "seed-vc",
+          Cleanup: "deepfilter",
+          Transcription: "whisper",
+          Dubbing: "hy-mt",
+        }).map(([label, value]) => (
+          <button
+            key={label}
+            aria-pressed={query === value}
+            onClick={() => {
+              setQuery(value);
+              setInstalled(false);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <div className="row filters">
         <input
           type="search"
@@ -172,7 +193,7 @@ export function Models() {
       )}
       {showSeed && (
         <section className="box">
-          <h2>Seed-VC · Q8_0</h2>
+          <h2>Change voices · Seed-VC</h2>
           <p>Voice conversion · 3.12 GB · audio.cpp 0.9.4</p>
           <p>{data.seed_model || "Not connected"}</p>
           <a href="#Voice Changer">Set up in Voice Changer →</a>
@@ -180,7 +201,7 @@ export function Models() {
       )}
       {showTools && (
         <section className="box">
-          <h2>DeepFilterNet2 + HTDemucs</h2>
+          <h2>Clean audio & separate stems · DeepFilterNet2 + HTDemucs</h2>
           <p>
             Speech cleanup and four-stem separation · 71.3 MB ·{" "}
             {data.tools_runtime ? "Connected" : "Not connected"}
@@ -190,7 +211,7 @@ export function Models() {
       )}
       {showAsr && (
         <section className="box">
-          <h2>Whisper.cpp · Large v3 Turbo</h2>
+          <h2>Transcribe audio · Whisper Large v3 Turbo</h2>
           <p>
             {data.asr_root ? "Connected" : "Not connected"} · 582 MB including
             CPU runtime
@@ -204,7 +225,7 @@ export function Models() {
       )}
       {showTranslation && (
         <section className="box">
-          <h2>HY-MT1.5 · 1.8B Q4_K_M</h2>
+          <h2>Translate dialogue · HY-MT1.5</h2>
           <p>
             {data.translation_root ? "Connected" : "Not connected"} ·
             Translation · 1.16 GB including llama.cpp CPU

@@ -552,7 +552,7 @@ export function VoiceLab() {
             <h2>My Voices · {items.length}</h2>
             <button className="primary" onClick={() => edit(null)}>
               <Plus />
-              Create or import
+              Create or import voice
             </button>
           </div>
           <div className="fx-pair">
@@ -579,6 +579,19 @@ export function VoiceLab() {
               </select>
             </label>
           </div>
+          {items.length > 0 && !visible.length && (
+            <div className="empty">
+              <p>No matching voices.</p>
+              <button
+                onClick={() => {
+                  search("");
+                  filter("");
+                }}
+              >
+                Clear search and folder
+              </button>
+            </div>
+          )}
           {!items.length ? (
             <div className="empty">
               <Users /> Create a character with a delivery preset, or add a

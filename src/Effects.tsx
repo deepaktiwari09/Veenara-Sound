@@ -346,39 +346,42 @@ export function Effects() {
               </button>
             ))}
           </div>
-          <label>
-            Negative prompt
-            <input
-              maxLength={500}
-              placeholder="Sounds to avoid (optional)"
-              value={recipe.negative_prompt}
-              onChange={(e) =>
-                set({ ...recipe, negative_prompt: e.target.value })
-              }
-            />
-          </label>
-          <div className="fx-pair">
+          <details className="advanced">
+            <summary>Exclude sounds, set category & tags</summary>
             <label>
-              Category
-              <select
-                value={recipe.category}
-                onChange={(e) => set({ ...recipe, category: e.target.value })}
-              >
-                {categories.map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Tags
+              Sounds to avoid
               <input
-                placeholder="Foley, indoor"
-                maxLength={200}
-                value={tags}
-                onChange={(e) => setTags(e.target.value)}
+                maxLength={500}
+                placeholder="Sounds to avoid (optional)"
+                value={recipe.negative_prompt}
+                onChange={(e) =>
+                  set({ ...recipe, negative_prompt: e.target.value })
+                }
               />
             </label>
-          </div>
+            <div className="fx-pair">
+              <label>
+                Category
+                <select
+                  value={recipe.category}
+                  onChange={(e) => set({ ...recipe, category: e.target.value })}
+                >
+                  {categories.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Tags
+                <input
+                  placeholder="Foley, indoor"
+                  maxLength={200}
+                  value={tags}
+                  onChange={(e) => setTags(e.target.value)}
+                />
+              </label>
+            </div>
+          </details>
         </div>
         <div className="controls">
           <h2 className="row">
@@ -392,45 +395,55 @@ export function Effects() {
             unit=" s"
             onChange={(seconds) => set({ ...recipe, seconds })}
           />
-          <Slider
-            name="Steps"
-            min={1}
-            max={150}
-            value={recipe.steps}
-            onChange={(steps) => set({ ...recipe, steps })}
-          />
-          <Slider
-            name="Guidance"
-            min={1}
-            max={12}
-            step={0.5}
-            value={recipe.cfg_scale}
-            onChange={(cfg_scale) => set({ ...recipe, cfg_scale })}
-          />
-          <div className="fx-pair">
-            <label>
-              Seed
-              <input
-                type="number"
-                min={0}
-                max={4294967295}
-                placeholder="Random"
-                value={seed}
-                onChange={(e) => setSeed(e.target.value)}
-              />
-            </label>
-            <label>
-              Variations
-              <select
-                value={count}
-                onChange={(e) => variations(+e.target.value)}
-              >
-                {[1, 2, 3, 4].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <details className="advanced">
+            <summary>
+              Generation settings · {count} {count === 1 ? "take" : "takes"}
+            </summary>
+            <Slider
+              name="Steps"
+              min={1}
+              max={150}
+              value={recipe.steps}
+              onChange={(steps) => set({ ...recipe, steps })}
+            />
+            <Slider
+              name="Guidance"
+              min={1}
+              max={12}
+              step={0.5}
+              value={recipe.cfg_scale}
+              onChange={(cfg_scale) => set({ ...recipe, cfg_scale })}
+            />
+            <div className="fx-pair">
+              <label>
+                Seed
+                <input
+                  type="number"
+                  min={0}
+                  max={4294967295}
+                  placeholder="Random"
+                  value={seed}
+                  onChange={(e) => setSeed(e.target.value)}
+                />
+              </label>
+              <label>
+                Variations
+                <select
+                  value={count}
+                  onChange={(e) => variations(+e.target.value)}
+                >
+                  {[1, 2, 3, 4].map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
+          {!data?.moss && (
+            <p className="setup-note">
+              <a href="#Models">Connect MOSS</a> to generate effects.
+            </p>
+          )}
           <button
             className="primary"
             disabled={

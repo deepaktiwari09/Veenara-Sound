@@ -302,6 +302,7 @@ function Board({
   );
 }
 export function WorkflowStudio({ active }: { active: boolean }) {
+  const [view, switchView] = useState("Inputs & voices");
   const { busy, run, data } = useStudio();
   const queued = useQueue((s) => s.jobs.length);
   const { items: voices, refresh } = useVoices();
@@ -469,7 +470,7 @@ export function WorkflowStudio({ active }: { active: boolean }) {
     <div className="flows">
       <div className="row">
         <strong>
-          {count} / {total} steps settled
+          {count} / {total} steps finished or skipped
         </strong>
         <progress aria-label="Workflow progress" max={total} value={count} />
         <span role="status">{message}</span>
@@ -635,14 +636,28 @@ export function WorkflowStudio({ active }: { active: boolean }) {
           )}
         </div>
         {problem && <p role="alert">{problem}</p>}
-        <Board
-          flow={flow}
-          selected={selected}
-          choose={choose}
-          point={point}
-          change={(nodes, layout) => edit({ nodes }, layout ? "none" : "all")}
-        />
-        <section className="box">
+        {dirty && <p>Save or discard your changes to switch presets.</p>}
+        <div className="views" role="group" aria-label="Workflow sections">
+          {["Inputs & voices", "Node editor", "Run details"].map((name) => (
+            <button
+              key={name}
+              aria-pressed={view === name}
+              onClick={() => switchView(name)}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+        <div hidden={view !== "Node editor"}>
+          <Board
+            flow={flow}
+            selected={selected}
+            choose={choose}
+            point={point}
+            change={(nodes, layout) => edit({ nodes }, layout ? "none" : "all")}
+          />
+        </div>
+        <section className="box" hidden={view !== "Inputs & voices"}>
           <h2>Batch inputs</h2>
           <div className="row">
             <select
@@ -802,7 +817,7 @@ export function WorkflowStudio({ active }: { active: boolean }) {
             progress.
           </p>
         </section>
-        <section className="box">
+        <section className="box" hidden={view !== "Run details"}>
           <h2>Checkpoint · {item.name}</h2>
           <p>
             {point?.error ||
@@ -820,7 +835,18 @@ export function WorkflowStudio({ active }: { active: boolean }) {
               </p>
               {point.project && (
                 <p>
-                  <a href="#Audio Editor">Audio Editor</a> · {point.project}
+                  <a
+                    href="#Audio Editor"
+                    onClick={() =>
+                      window.dispatchEvent(
+                        new CustomEvent("open-chapter", {
+                          detail: point.project,
+                        }),
+                      )
+                    }
+                  >
+                    Open {item.name} in Audio Editor
+                  </a>
                 </p>
               )}
               {point.files.map((path) => (

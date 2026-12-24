@@ -380,23 +380,28 @@ export function Changer() {
               {!state.model && (
                 <p>Connect Seed-VC above to convert to a reference.</p>
               )}
-              <label>
-                Backend
-                <select
-                  value={options.backend}
-                  onChange={(e) => set({ ...options, backend: e.target.value })}
-                >
-                  <option value="vulkan">Vulkan</option>
-                  <option value="cpu">CPU</option>
-                </select>
-              </label>
-              <Slider
-                name="Steps"
-                min={5}
-                max={60}
-                value={options.steps}
-                onChange={(steps) => set({ ...options, steps })}
-              />
+              <details className="advanced">
+                <summary>Processing settings · {options.backend}</summary>
+                <label>
+                  Backend
+                  <select
+                    value={options.backend}
+                    onChange={(e) =>
+                      set({ ...options, backend: e.target.value })
+                    }
+                  >
+                    <option value="vulkan">Vulkan</option>
+                    <option value="cpu">CPU</option>
+                  </select>
+                </label>
+                <Slider
+                  name="Steps"
+                  min={5}
+                  max={60}
+                  value={options.steps}
+                  onChange={(steps) => set({ ...options, steps })}
+                />
+              </details>
             </>
           )}
           <Slider
@@ -427,6 +432,15 @@ export function Changer() {
             Match the original length and favor clear delivery over voice
             similarity. Check expression in A/B.
           </p>
+          {!!selected.length &&
+            !options.voice &&
+            !options.pitch &&
+            !options.clean && (
+              <p className="setup-note">
+                Choose a target voice, change pitch or turn on noise reduction
+                to continue.
+              </p>
+            )}
           <button
             className="primary"
             disabled={

@@ -303,6 +303,20 @@ export function ProductionSuite({ active }: { active: boolean }) {
         )}
       </div>
       <fieldset disabled={locked}>
+        {!key.id && !dirty && (
+          <div className="views" role="group" aria-label="Project templates">
+            {categories.map((k) => (
+              <button
+                key={k}
+                aria-pressed={doc.category === k}
+                onClick={() => load(create(k))}
+              >
+                {templates[k].name}
+              </button>
+            ))}
+          </div>
+        )}
+        {dirty && <p>Save or discard your changes to switch projects.</p>}
         <div className="row">
           <label htmlFor="prod-list">Project</label>
           <select
@@ -324,6 +338,7 @@ export function ProductionSuite({ active }: { active: boolean }) {
             ))}
           </select>
           <select
+            hidden={!key.id && !dirty}
             aria-label="New from template"
             value=""
             disabled={dirty}
@@ -386,7 +401,7 @@ export function ProductionSuite({ active }: { active: boolean }) {
           <p>{preset.hint}</p>
           <div className="row">
             <button className="primary" onClick={() => generate(true)}>
-              Build all
+              Build all {preset.unit.toLowerCase()}s
             </button>
             <label htmlFor="prod-format">Export preset</label>
             <select

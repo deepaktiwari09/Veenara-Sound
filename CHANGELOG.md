@@ -1,11 +1,15 @@
 # Audio Agent Studio
 
-## 0.15.0 — Integration Hub
+## 0.15.0 — Integration Hub and studio navigation
+
+- Find tools by task with Ctrl+K, browse grouped navigation, search projects and filter models by use case.
+- Start with common controls in Speech Studio, Sound Effects and Voice Changer. Advanced settings are available on demand.
+- Switch between focused sections in Workflow Studio, Agent and Integration Hub. Choose production templates directly and follow numbered audio processing steps.
 
 - Exchange editable Studio projects with original media and export aligned WAV stems, Resolve FCPXML and a Blender sequencer importer.
 - Import CSV batches as reviewable workflows and manage local connector profiles for ComfyUI, MCP, Ollama and OpenAI-compatible services.
 - Generate OpenCode V2 configuration and manage an opt-in, session-authenticated local REST API backed by the Agent approval queue.
-- Verification note: the official MCP SDK discovered all 23 tools. OpenCode v2.5.1 reported no configured servers in an isolated CLI test; end-to-end CLI discovery remains unverified.
+- Verified OpenCode v2.5.1 CLI discovery with the generated project configuration and all 23 tools through the official MCP SDK.
 
 ## 0.14.0 — Production Suite
 

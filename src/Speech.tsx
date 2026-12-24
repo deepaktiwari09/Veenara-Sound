@@ -260,23 +260,29 @@ export function Speech({ active }: { active: boolean }) {
               ? "Each nonempty line produces a separate recording."
               : "Paragraphs include a 350 ms pause. Edit [pause:500] to change the length in milliseconds."}
           </p>
-          <label htmlFor="dictionary">Pronunciation dictionary</label>
-          <textarea
-            id="dictionary"
-            rows={2}
-            maxLength={2000}
-            value={input.dictionary}
-            onChange={(e) => set({ ...input, dictionary: e.target.value })}
-            placeholder="One per line, e.g. GPU = G P U"
-          />
-          <label>
-            <input
-              type="checkbox"
-              checked={input.normalize}
-              onChange={(e) => set({ ...input, normalize: e.target.checked })}
-            />{" "}
-            Normalize spacing, quotes and Unicode
-          </label>
+          <details className="advanced">
+            <summary>
+              Pronunciation & text cleanup
+              {input.dictionary.trim() ? " · Dictionary active" : ""}
+            </summary>
+            <label htmlFor="dictionary">Pronunciation dictionary</label>
+            <textarea
+              id="dictionary"
+              rows={2}
+              maxLength={2000}
+              value={input.dictionary}
+              onChange={(e) => set({ ...input, dictionary: e.target.value })}
+              placeholder="One per line, e.g. GPU = G P U"
+            />
+            <label>
+              <input
+                type="checkbox"
+                checked={input.normalize}
+                onChange={(e) => set({ ...input, normalize: e.target.checked })}
+              />{" "}
+              Normalize spacing, quotes and Unicode
+            </label>
+          </details>
         </div>
         <div className="controls">
           <label>
@@ -287,7 +293,7 @@ export function Speech({ active }: { active: boolean }) {
                 apply(items.find((v) => v.id === Number(e.target.value)))
               }
             >
-              <option value="">Invented voice</option>
+              <option value="">Generate a new voice</option>
               {input.voice && !items.some((v) => v.id === input.voice) && (
                 <option value={input.voice}>Unavailable #{input.voice}</option>
               )}
@@ -327,10 +333,6 @@ export function Speech({ active }: { active: boolean }) {
               </select>
             </label>
           </div>
-          <p>
-            Language guides sentence splitting. Drama-3 reads the written
-            language. Expression tags and voice consistency vary.
-          </p>
           <Slider
             name="Speed"
             min={0.75}
@@ -340,35 +342,46 @@ export function Speech({ active }: { active: boolean }) {
             unit="×"
             onChange={(speed) => set({ ...input, speed })}
           />
-          <Slider
-            name="Volume"
-            min={-18}
-            max={6}
-            value={input.volume}
-            unit=" dB"
-            onChange={(volume) => set({ ...input, volume })}
-          />
-          <div className="fx-pair">
-            <label>
-              Voice seed
-              <input
-                type="number"
-                min={0}
-                max={2147483646}
-                value={seed}
-                required
-                onChange={(e) => chooseSeed(Number(e.target.value))}
-              />
-            </label>
-            <label>
-              Takes
-              <select value={count} onChange={(e) => setCount(+e.target.value)}>
-                {[1, 2, 3, 4].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <details className="advanced">
+            <summary>Volume, voice seed & takes · {count}</summary>
+            <Slider
+              name="Volume"
+              min={-18}
+              max={6}
+              value={input.volume}
+              unit=" dB"
+              onChange={(volume) => set({ ...input, volume })}
+            />
+            <div className="fx-pair">
+              <label>
+                Voice seed
+                <input
+                  type="number"
+                  min={0}
+                  max={2147483646}
+                  value={seed}
+                  required
+                  onChange={(e) => chooseSeed(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Takes
+                <select
+                  value={count}
+                  onChange={(e) => setCount(+e.target.value)}
+                >
+                  {[1, 2, 3, 4].map((n) => (
+                    <option key={n}>{n}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          </details>
+          {!connected && (
+            <p className="setup-note">
+              <a href="#Models">Connect Drama-3</a> to generate speech.
+            </p>
+          )}
           <button className="primary" disabled={locked || !input.source.trim()}>
             <Mic />
             {jobs

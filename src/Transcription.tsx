@@ -234,8 +234,10 @@ export function Transcription({ active }: { active: boolean }) {
         </section>
       )}
       <section className="box">
+        <h2>New transcript</h2>
         <div className="row">
           <button
+            className={!path ? "primary" : undefined}
             disabled={locked}
             onClick={() =>
               void run(async () => {
@@ -256,7 +258,7 @@ export function Transcription({ active }: { active: boolean }) {
             }
           >
             <FileAudio />
-            Choose file
+            Choose audio or video
           </button>
           <p title={path}>
             {path.split(/[\\/]/).pop() || "Audio or video · up to one hour"}
@@ -285,7 +287,7 @@ export function Transcription({ active }: { active: boolean }) {
               checked={speakers}
               onChange={(e) => detect(e.target.checked)}
             />{" "}
-            Identify speakers
+            Identify speakers{!data?.asr_runtime ? " · needs Nemotron" : ""}
           </label>
           <button
             className="primary"

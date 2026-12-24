@@ -2,6 +2,8 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+Press **Ctrl+K** to find a tool by task (for example, `subtitles`, `voiceover` or `noise`). Press Enter to open the first result or Escape to return. The sidebar groups creation, editing, production and system tools. In **Models**, choose a task to filter the local setup options.
+
 ## Integration Hub
 
 ### Resolve, Blender and Studio project exchange
@@ -88,6 +90,8 @@ Launch Studio once to initialize the database. **Agent → OpenCode configuratio
 opencode mcp add studio --global -- "C:\Projects\Audio-Agent-Studio\src-tauri\target\release\audio-agent-studio.exe" --mcp
 opencode mcp list
 ```
+
+With project-local configuration, run `opencode mcp list` in the folder containing `opencode.json`. On OpenCode v2.5.1 the first call can report an empty list while the service initializes. Run it again on the same service and check for `studio connected`. Repeated `--standalone` invocations start new private servers instead. The desktop access toggle controls job submission separately from MCP discovery.
 
 The executable uses newline-delimited JSON-RPC 2.0 on stdio (`--mcp` or `--json-rpc`, 256 KiB per request). Classic MCP 2025-11-25 supports `initialize`, `ping`, `tools/list` and `tools/call`. Discovery works while access is off. Enable **Allow local MCP, JSON-RPC and REST clients** to accept requests. All enabled local clients share the external queue, results and cancellation rights; use trusted clients only. Studio-only requests are private to the desktop. Requests and results are stored locally in SQLite. Disabling access blocks further client calls; cancel an active job separately.
 

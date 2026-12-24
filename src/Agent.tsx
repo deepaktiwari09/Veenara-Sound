@@ -196,6 +196,7 @@ function Connections({
   );
 }
 export function Agent({ active }: { active: boolean }) {
+  const [view, switchView] = useState("Review & activity");
   const [state, set] = useState<AgentState>();
   const [method, select] = useState("audio.generate_dialogue"),
     [args, edit] = useState(pretty(example));
@@ -214,6 +215,7 @@ export function Agent({ active }: { active: boolean }) {
   async function change(name: string, id = 0, value: unknown = null) {
     try {
       await action(name, id, value);
+      if (name === "submit") switchView("Review & activity");
       say(name === "submit" ? "Request queued for review." : "");
       await refresh();
     } catch (e) {
@@ -274,7 +276,21 @@ export function Agent({ active }: { active: boolean }) {
       <div role="status">{message}</div>
       {state && (
         <>
-          <section className="box">
+          <div className="views" role="group" aria-label="Agent sections">
+            {["Review & activity", "New request", "Connections"].map((name) => (
+              <button
+                key={name}
+                aria-pressed={view === name}
+                onClick={() => switchView(name)}
+              >
+                {name}
+                {name === "Review & activity" && pending > 0
+                  ? ` · ${pending} pending`
+                  : ""}
+              </button>
+            ))}
+          </div>
+          <section className="box" hidden={view !== "Connections"}>
             <div className="row">
               <h2>Local agent access</h2>
               <span>
@@ -300,7 +316,7 @@ export function Agent({ active }: { active: boolean }) {
               <pre>{pretty(openCode(state.exe))}</pre>
             </details>
           </section>
-          <section className="box">
+          <section className="box" hidden={view !== "New request"}>
             <h2>Prepare a request</h2>
             <label htmlFor="agent-tool">Studio tool</label>{" "}
             <select
@@ -347,17 +363,29 @@ export function Agent({ active }: { active: boolean }) {
               </details>
             </div>
           </section>
-          <Connections
-            tools={tools}
-            stage={(m, a) => {
-              select(m);
-              edit(a);
-              document.getElementById("agent-args")?.focus();
-            }}
-          />
-          <h2>Review &amp; activity</h2>
-          {!state.jobs.length && <p>No requests yet.</p>}
-          <ol>
+          <div hidden={view !== "Connections"}>
+            <Connections
+              tools={tools}
+              stage={(m, a) => {
+                select(m);
+                edit(a);
+                switchView("New request");
+                requestAnimationFrame(() =>
+                  document.getElementById("agent-args")?.focus(),
+                );
+              }}
+            />
+          </div>
+          <h2 hidden={view !== "Review & activity"}>Review &amp; activity</h2>
+          {view === "Review & activity" && !state.jobs.length && (
+            <div className="empty">
+              <p>New requests appear here for your approval.</p>
+              <button onClick={() => switchView("New request")}>
+                Prepare a request
+              </button>
+            </div>
+          )}
+          <ol hidden={view !== "Review & activity"}>
             {state.jobs.map((j) => {
               const pending = j.status === "pending",
                 running = ["running", "canceling"].includes(j.status);
