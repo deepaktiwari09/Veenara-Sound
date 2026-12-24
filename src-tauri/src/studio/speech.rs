@@ -491,7 +491,7 @@ fn set_size(wav: &mut [u8]) {
     wav[4..8].copy_from_slice(&(size - 8).to_le_bytes());
     wav[40..44].copy_from_slice(&(size - 44).to_le_bytes());
 }
-fn joined(db: &Connection, id: i64) -> Result<Vec<u8>> {
+pub(super) fn joined(db: &Connection, id: i64) -> Result<Vec<u8>> {
     let script = read_script(db, id)?;
     let mut wav = wave(&[]);
     for (i, line) in script.lines.iter().enumerate() {

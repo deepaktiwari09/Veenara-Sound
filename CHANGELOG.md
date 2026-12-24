@@ -1,5 +1,11 @@
 # Audio Agent Studio
 
+## 0.9.0 — Dialogue Studio
+
+- Import, edit and save multi-scene screenplays with automatic cast detection, Voice Lab assignments and voice consistency checks.
+- Queue individual lines and sound cues, regenerate a take or reuse an existing speech or effect clip.
+- Arrange clips with gaps, overlaps, overlays and gain controls. Preview scenes and export WAV, MP3 or screenplay TXT.
+
 ## 0.8.0 — Transcription
 
 - Transcribe local audio and video with Whisper.cpp, automatic language detection and estimated word timestamps.

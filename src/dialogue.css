@@ -1,0 +1,132 @@
+.dialogue .row {
+  gap: 9px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-block: 8px;
+}
+.dialogue .grow {
+  flex: 1 1 145px;
+  min-width: 0;
+}
+.dialogue .director-status {
+  justify-content: space-between;
+  color: var(--sub);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.director-grid {
+  display: grid;
+  grid-template-columns: minmax(205px, 26%) minmax(0, 1fr);
+  gap: 16px;
+}
+.director-grid > div,
+.dialogue fieldset {
+  min-width: 0;
+}
+.dialogue fieldset {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 12px 16px;
+  margin-block: 12px;
+}
+.dialogue legend {
+  font-weight: 600;
+  padding-inline: 6px;
+}
+.dialogue label,
+.dialogue article span,
+.dialogue p,
+.dialogue details {
+  font-size: 13px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.dialogue label {
+  display: block;
+  min-width: 0;
+}
+.dialogue select,
+.dialogue input:not([type="checkbox"], [type="file"]) {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  padding: 9px;
+  border-radius: 9px;
+  color: var(--ink);
+  background: var(--bg);
+}
+.dialogue label select,
+.dialogue label input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+}
+.dialogue label input[type="number"] {
+  width: 106px;
+}
+.dialogue select {
+  max-width: 230px;
+}
+.dialogue textarea {
+  field-sizing: content;
+  min-height: 4rem;
+  max-height: 24rem;
+  resize: vertical;
+  line-height: 1.5;
+  font-size: 15px;
+}
+.dialogue > fieldset textarea {
+  min-height: 14rem;
+}
+.dialogue article {
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+}
+.dialogue article button {
+  padding: 7px 9px;
+}
+.dialogue .scene-tab {
+  display: block;
+  width: 100%;
+  text-align: start;
+  margin-bottom: 9px;
+  overflow-wrap: anywhere;
+}
+.dialogue .scene-tab[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.director-grid > div:first-child label,
+.dialogue details {
+  margin-block: 14px;
+}
+.dialogue a {
+  font-size: 13px;
+  text-decoration: underline;
+}
+.dialogue summary {
+  cursor: pointer;
+}
+.dialogue audio {
+  width: 100%;
+  height: 42px;
+}
+.scene-empty {
+  text-align: center;
+  padding: 34px 12px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  margin-block: 16px;
+}
+.scene-empty svg {
+  width: 32px;
+  height: 32px;
+  color: #9075c7;
+  margin: auto auto 14px;
+}
+@media (max-width: 990px) {
+  .director-grid {
+    grid-template-columns: 1fr;
+  }
+}

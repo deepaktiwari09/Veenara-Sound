@@ -17,6 +17,7 @@ import {
   AudioWaveform,
   SlidersHorizontal,
   Captions,
+  Clapperboard,
   PanelLeft,
   Plus,
   Settings,
@@ -37,6 +38,7 @@ import { VoiceLab } from "./VoiceLab";
 import { Changer } from "./Changer";
 import { AudioTools } from "./AudioTools";
 import { Transcription } from "./Transcription";
+import { Dialogue } from "./Dialogue";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
@@ -48,6 +50,7 @@ const routes = {
   "Voice Changer": AudioWaveform,
   "Audio Tools": SlidersHorizontal,
   Transcription: Captions,
+  "Dialogue Studio": Clapperboard,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -264,7 +267,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.8.0</span>
+          <span>v0.9.0</span>
         </div>
       </nav>
       <div className="body">
@@ -292,7 +295,9 @@ function App() {
                       ? "#Audio Tools"
                       : busy.startsWith("Transcription")
                         ? "#Transcription"
-                        : "#Models"
+                        : busy.startsWith("Dialogue")
+                          ? "#Dialogue Studio"
+                          : "#Models"
               }
             >
               {busy}
@@ -308,7 +313,8 @@ function App() {
             className={
               route === "Sound Effects" ||
               route === "Audio Tools" ||
-              route === "Transcription"
+              route === "Transcription" ||
+              route === "Dialogue Studio"
                 ? "content effectsPage"
                 : "content"
             }
@@ -458,6 +464,9 @@ function App() {
             </div>
             <div hidden={route !== "Transcription"}>
               <Transcription active={route === "Transcription"} />
+            </div>
+            <div hidden={route !== "Dialogue Studio"}>
+              <Dialogue active={route === "Dialogue Studio"} />
             </div>
             <div hidden={route !== "Speech Studio"}>
               <Speech active={route === "Speech Studio"} />

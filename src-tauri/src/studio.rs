@@ -1,4 +1,5 @@
 mod changer;
+mod dialogue;
 mod effects;
 mod moss;
 mod speech;
@@ -88,6 +89,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
     )?;
     voices::init(&db)?;
     changer::init(&db)?;
+    db.execute_batch("CREATE TABLE IF NOT EXISTS screenplays(id TEXT PRIMARY KEY,title TEXT NOT NULL,document TEXT NOT NULL,updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS transcripts(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, document TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     Ok(db)
 }
@@ -386,6 +388,12 @@ pub fn run() {
             transcript::transcript_save,
             transcript::transcript_export,
             transcript::transcript_delete,
+            dialogue::screenplays,
+            dialogue::save_screenplay,
+            dialogue::open_screenplay,
+            dialogue::delete_screenplay,
+            dialogue::scene_preview,
+            dialogue::dialogue_export,
             effects::export_audio
         ])
         .run(tauri::generate_context!())

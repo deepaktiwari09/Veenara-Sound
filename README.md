@@ -2,6 +2,25 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Dialogue Studio
+
+1. Choose **Dialogue Studio → Try example**, paste a script in **Screenplay editor**, or import a UTF-8 TXT/Markdown file (up to 1 MB). **Build scenes** recognizes numbered scene headings, speaker names, optional emotions, dialogue on the same or following lines, and sound directions:
+
+   ```text
+   SCENE 01 — NIGHT
+   [SFX: Heavy rain]
+   RAHUL (whispering): Tumne kuch suna?
+   AMAN (scared):
+   Bhai, yahan koi hai!
+   ```
+
+2. Assign Voice Lab profiles in **Cast**. Speaker names are matched across scenes without regard to case. The voice check flags missing or shared profiles, profiles without reference audio and linked takes with a different voice ID. This checks assignments, not acoustic similarity. A seed alone cannot lock identity. Drama-3 supports neutral, happy, sad, excited and whispering. Scared uses whispering at 1.12× profile speed; unknown directions use neutral.
+3. Connect Drama-3 for dialogue and MOSS for effects, or link existing speech and sound library takes. **Generate pending** runs the current scene in order and saves after each successful cue. **Regenerate** replaces one link with a new take; the previous take stays in its library. Changing text, emotion, voice or requested effect length marks the affected clips for review. Rebuilding preserves unchanged cues in matching scenes, in occurrence order.
+4. Use **Gap** for silence or negative values for overlap (±30 seconds). **Overlay** leaves the playback cursor in place, e.g. for rain under dialogue. Gain and timing edits do not require regeneration. Preview the complete scene, then export mono 44.1 kHz WAV or MP3. Overloads are attenuated across the mix. Limits: 100 scenes, 128 cues per scene, ten minutes of mixed audio per scene. FFmpeg handles effect resampling and MP3 encoding.
+5. **Save changes** stores the screenplay, assignments, timing and take links locally in SQLite. **Export TXT** saves readable screenplay directions only. Deleting a screenplay leaves library takes intact.
+
+For the mixer integration test, set `DRAMA_FIXTURES` and `MOSS_WAV` as below and run `cargo test --release --manifest-path src-tauri/Cargo.toml dialogue:: -- --include-ignored`.
+
 ## Transcription
 
 1. Open **Transcription → Download / verify**. The CPU package (582 MB) contains [Whisper.cpp v1.9.2](https://github.com/ggml-org/whisper.cpp/releases/tag/v1.9.2) (`whisper-bin-x64.zip`) and [Large v3 Turbo Q5](https://huggingface.co/ggerganov/whisper.cpp) (`ggml-large-v3-turbo-q5_0.bin`). FFmpeg must be on PATH.
