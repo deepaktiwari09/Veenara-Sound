@@ -60,7 +60,22 @@ function Machine() {
       <dl className="box">
         {Object.entries({
           Processor: pc.cpu,
+          "CPU features": pc.capabilities.join(", "),
           Graphics: pc.gpu,
+          "Vulkan loader": pc.drivers.includes("vulkan-1.dll")
+            ? "Detected"
+            : "Not detected",
+          "CUDA driver": pc.drivers.includes("nvcuda.dll")
+            ? "Detected"
+            : "Not detected",
+          "ROCm / HIP":
+            pc.drivers.filter((d) => d.startsWith("amdhip")).join(", ") ||
+            "Not detected in System32",
+          "MOSS profile": !pc.drivers.includes("vulkan-1.dll")
+            ? "Install a Vulkan-capable driver before testing. No validated CPU fallback."
+            : pc.free < 12 * 2 ** 30
+              ? "Free 12 GiB RAM before running the test."
+              : "BF16 weights · Vulkan · Run a test in Models to confirm compatibility.",
           Memory: `${gb(pc.free)} available of ${gb(pc.ram)}`,
           "Model drive":
             pc.disk === null ? "Unavailable" : `${gb(pc.disk)} free`,
@@ -223,7 +238,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.1.0-alpha.1</span>
+          <span>v0.2.0-alpha.1</span>
         </div>
       </nav>
       <div className="body">

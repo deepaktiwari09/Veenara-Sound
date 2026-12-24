@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Boxes, Download, FolderOpen, Mic, AudioLines } from "lucide-react";
 import {
   useStudio,
@@ -8,7 +8,23 @@ import {
   pickFolder,
   pickModel,
   disconnect,
+  discover,
+  manage,
+  setStorage,
+  type Candidate,
 } from "./native";
+
+const roadmap = [
+  ["Voice design", "Voice creation", "0.5"],
+  ["Seed-VC", "Voice conversion", "0.6"],
+  ["DeepFilterNet", "Noise removal", "0.7"],
+  ["Demucs", "Source separation", "0.7"],
+  ["Whisper.cpp", "Transcription", "0.8"],
+  ["Speaker diarization", "Speaker detection", "0.8"],
+  ["Translation", "Dubbing", "0.11"],
+  ["Local LLM", "Agent workflows", "0.12"],
+];
+const size = (n: number) => `${(n / 1e9).toFixed(2)} GB`;
 
 export function Models() {
   const { data, busy, progress, run } = useStudio();
@@ -16,10 +32,35 @@ export function Models() {
   const [installed, setInstalled] = useState(false);
   const [editing, edit] = useState<"moss" | "drama" | null>(null);
   const [path, setPath] = useState("");
+  const [found, setFound] = useState<Candidate[]>([]);
+  const [notice, setNotice] = useState("");
+  const [confirm, setConfirm] = useState<"test" | "remove">("test");
+  const prompt = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    setPath((editing && data?.[editing]) || "");
-  }, [editing, data]);
+    if (busy) setNotice("");
+  }, [busy]);
   if (!data) return null;
+  const { storage } = data;
+  const planned = installed
+    ? []
+    : roadmap.filter((row) =>
+        row.join(" ").toLowerCase().includes(query.trim().toLowerCase()),
+      );
+  async function action(kind: Parameters<typeof manage>[0]) {
+    let message = "";
+    const ok = await run(async () => {
+      message = await manage(kind);
+    }, { test: "Testing MOSS on this PC", verify: "Verifying files and runtime", remove: "Removing managed files", updates: "Checking Hugging Face and GitHub" }[kind]);
+    if (ok) setNotice(message);
+  }
+  const ask = (kind: "test" | "remove") => {
+    setConfirm(kind);
+    prompt.current?.showModal();
+  };
+  const setup = async () => {
+    if (await run(() => setupMoss(null), "Downloading MOSS"))
+      setNotice("MOSS installed and connected. Runtime startup check passed.");
+  };
   const catalog = [
     {
       id: "moss",
@@ -42,8 +83,8 @@ export function Models() {
   return (
     <>
       <p>
-        Connect files already on this PC or install a supported package. Models
-        are stored separately from Studio.
+        Install models separately or connect existing files.{" "}
+        <a href="#Hardware">Check hardware →</a>
       </p>
       <div className="row filters">
         <input
@@ -61,19 +102,64 @@ export function Models() {
           />{" "}
           Connected only
         </label>
+        <button
+          disabled={!!busy}
+          onClick={async () => {
+            const folder = await pickFolder().catch((e) => {
+              useStudio.setState({ error: String(e) });
+              return null;
+            });
+            if (!folder) return;
+            setFound([]);
+            let items: Candidate[] = [];
+            if (
+              await run(async () => {
+                items = await discover(folder);
+              }, "Scanning three folder levels")
+            ) {
+              setFound(items);
+              setNotice(
+                items.length
+                  ? `Found ${items.length} possible installation(s). Review a path before connecting.`
+                  : "No matching models within three folder levels.",
+              );
+            }
+          }}
+        >
+          <FolderOpen />
+          Scan folder
+        </button>
       </div>
+      <p role="status">{notice}</p>
+      {found.map((item) => (
+        <button
+          className="candidate"
+          key={item.path}
+          onClick={() => {
+            edit(item.model);
+            setPath(item.path);
+            setQuery("");
+            setInstalled(false);
+            setFound([]);
+          }}
+        >
+          {item.model === "moss" ? "MOSS" : "Drama-3"} · {item.path}
+        </button>
+      ))}
       {busy && (
         <section className="box">
           <div className="row">
-            {busy}
-            {busy === "Downloading MOSS" && (
+            {busy} {progress > 0 && `${(progress * 100).toFixed(1)}%`}
+            {busy === "Downloading MOSS" && progress < 1 && (
               <button onClick={() => void run(pause)}>Pause</button>
             )}
           </div>
           <progress aria-label={busy} max={1} value={progress || undefined} />
         </section>
       )}
-      {!results.length && <p>No models match these filters.</p>}
+      {!results.length && !planned.length && (
+        <p>No models match these filters.</p>
+      )}
       {results.map(({ id, name, Icon, info }) => (
         <section key={id} className="box">
           <div className="row">
@@ -97,21 +183,24 @@ export function Models() {
             </p>
           )}
           <div className="row">
-            {id === "moss" && !data.moss && (
-              <button
-                disabled={!!busy}
-                className="primary"
-                onClick={() =>
-                  void run(() => setupMoss(null), "Downloading MOSS")
-                }
-              >
+            {id === "moss" && (!data.moss || data.managed) && (
+              <button disabled={!!busy} className="primary" onClick={setup}>
                 <Download />
-                Download &amp; setup
+                {data.managed
+                  ? "Repair"
+                  : storage.complete
+                    ? "Reconnect managed package"
+                    : storage.owned
+                      ? "Resume setup"
+                      : "Download & setup"}
               </button>
             )}
             <button
               disabled={!!busy}
-              onClick={() => edit(editing === id ? null : id)}
+              onClick={() => {
+                edit(editing === id ? null : id);
+                setPath(data[id] || "");
+              }}
             >
               <FolderOpen />
               {editing === id
@@ -120,6 +209,16 @@ export function Models() {
                   ? "Change path"
                   : "Use existing model"}
             </button>
+            {id === "moss" && data.moss && (
+              <>
+                <button disabled={!!busy} onClick={() => void action("verify")}>
+                  Verify
+                </button>
+                <button disabled={!!busy} onClick={() => ask("test")}>
+                  Test generation
+                </button>
+              </>
+            )}
             {data[id] && (
               <button
                 disabled={!!busy}
@@ -141,8 +240,14 @@ export function Models() {
                         : preference("drama", path.trim()),
                     "Checking files",
                   )
-                )
+                ) {
                   edit(null);
+                  setNotice(
+                    id === "moss"
+                      ? "Connected. Both MOSS weight digests match."
+                      : "GGUF header checked. Drama inference is not yet enabled.",
+                  );
+                }
               }}
             >
               <label htmlFor="model-path">
@@ -176,13 +281,84 @@ export function Models() {
               </div>
             </form>
           )}
+          {id === "moss" && (
+            <div className="storage">
+              <p>OpenMOSS 0.3.0 · BF16 · Vulkan for Windows x64</p>
+              <button disabled={!!busy} onClick={() => void action("updates")}>
+                Check for updates
+              </button>
+              <p>
+                Managed storage · {size(storage.bytes)} used{" "}
+                {storage.free !== null && `· ${size(storage.free)} free`}
+              </p>
+              <p className="path">{storage.root}</p>
+              <div className="row">
+                {!storage.owned ? (
+                  <button
+                    disabled={!!busy}
+                    onClick={() =>
+                      void run(async () => {
+                        const p = await pickFolder();
+                        if (p) await setStorage(p);
+                      })
+                    }
+                  >
+                    Change storage
+                  </button>
+                ) : (
+                  <button disabled={!!busy} onClick={() => ask("remove")}>
+                    {storage.complete
+                      ? "Uninstall managed package"
+                      : "Remove partial download"}
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </section>
       ))}
       <p>
         Disconnecting keeps your files. MOSS setup resumes partial downloads and
-        verifies SHA-256 before installation. Generation arrives in later
-        releases.
+        verifies SHA-256 before installation. External files are never repaired
+        or removed.
       </p>
+      {planned.length > 0 && (
+        <section className="box">
+          <h2>Planned adapters</h2>
+          <p>Targets only. Downloads open after license and hardware checks.</p>
+          {planned.map(([title, purpose, version]) => (
+            <div className="row planned" key={title}>
+              <strong>{title}</strong>
+              <span>{purpose}</span>
+              <small>v{version}</small>
+            </div>
+          ))}
+        </section>
+      )}
+      <dialog ref={prompt} aria-labelledby="confirm-action">
+        <h2 id="confirm-action">
+          {confirm === "test"
+            ? "Generate a test sound?"
+            : "Remove Studio-managed MOSS files?"}
+        </h2>
+        <p>
+          {confirm === "test"
+            ? "Runs a three-second doorbell test using your GPU. A WAV will be saved in local app data. Allow several minutes."
+            : `Deletes ${size(storage.bytes)} of model files from ${storage.root}. This cannot be undone.`}
+        </p>
+        <div className="row">
+          <button onClick={() => prompt.current?.close()}>Cancel</button>
+          <button
+            className="primary"
+            onClick={() => {
+              prompt.current?.close();
+              void action(confirm);
+            }}
+          >
+            {confirm === "test" ? "Run test" : "Remove files"}
+          </button>
+        </div>
+      </dialog>
     </>
   );
 }

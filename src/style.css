@@ -1,5 +1,28 @@
 @import "tailwindcss";
 
+.storage,
+.planned {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: 12px;
+}
+.storage .row,
+.candidate {
+  margin-block-start: 12px;
+}
+.candidate {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.planned span {
+  color: var(--sub);
+}
+.planned small {
+  margin-inline-start: auto;
+}
+progress {
+  accent-color: #7355cc;
+}
+
 body {
   margin: 0;
   font:

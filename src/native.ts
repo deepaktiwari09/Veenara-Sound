@@ -14,11 +14,20 @@ interface Snapshot {
   compact: boolean;
   moss: string | null;
   managed: boolean;
+  storage: {
+    root: string;
+    owned: boolean;
+    complete: boolean;
+    bytes: number;
+    free: number | null;
+  };
   drama: string | null;
 }
 export interface Hardware {
   cpu: string;
   gpu: string;
+  drivers: string[];
+  capabilities: string[];
   ram: number;
   free: number;
   disk: number | null;
@@ -43,6 +52,13 @@ export const saveProject = (
 export const setupMoss = (path: string | null) =>
   invoke<void>("setup_moss", { path });
 export const pause = () => invoke<void>("pause");
+export type Candidate = { model: "moss" | "drama"; path: string };
+export const discover = (folder: string) =>
+  invoke<Candidate[]>("discover", { folder });
+export const setStorage = (folder: string) =>
+  invoke<void>("set_storage", { folder });
+export const manage = (action: "verify" | "test" | "remove" | "updates") =>
+  invoke<string>("manage", { action });
 export const disconnect = (model: "moss" | "drama") =>
   invoke<void>("disconnect", { model });
 
@@ -65,6 +81,10 @@ export const useStudio = create<Store>((set, get) => ({
       set({ data: await invoke<Snapshot>("snapshot") });
       return true;
     } catch (e) {
+      if (busy) {
+        const data = await invoke<Snapshot>("snapshot").catch(() => undefined);
+        if (data) set({ data });
+      }
       set({ error: String(e) });
       return false;
     } finally {

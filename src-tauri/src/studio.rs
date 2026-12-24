@@ -31,6 +31,7 @@ struct Snapshot {
     projects: Vec<Project>,
     moss: Option<String>,
     managed: bool,
+    storage: moss::Storage,
     drama: Option<String>,
 }
 
@@ -90,6 +91,7 @@ impl Studio {
             })?
             .collect::<Result<Vec<_>, _>>()?;
         let moss = get(&db, "moss")?;
+        let storage = moss::storage(self, &db)?;
         Ok(Snapshot {
             workspace,
             projects,
@@ -97,7 +99,8 @@ impl Studio {
             compact: get(&db, "compact")?.as_deref() == Some("true"),
             managed: moss
                 .as_deref()
-                .is_some_and(|p| Path::new(p) == self.data.join("moss-v2")),
+                .is_some_and(|p| storage.owned && Path::new(p) == storage.root),
+            storage,
             moss,
             drama: get(&db, "drama")?,
         })
@@ -206,30 +209,40 @@ struct Hardware {
     free: u64,
     disk: Option<u64>,
     gpu: String,
+    drivers: Vec<String>,
+    capabilities: Vec<String>,
     ffmpeg: bool,
 }
 #[tauri::command]
 async fn hardware(state: State<'_, Studio>) -> Result<Hardware, String> {
-    let data = state.data.clone();
+    let data = state
+        .db()
+        .and_then(|db| moss::destination(&state, &db))
+        .map_err(report)?;
     tauri::async_runtime::spawn_blocking(move || {
         use std::os::windows::process::CommandExt;
-        use sysinfo::{Disks, System};
+        use sysinfo::System;
         let mut s = System::new();
         s.refresh_memory();
         s.refresh_cpu_all();
-        let disks = Disks::new_with_refreshed_list();
-        let disk = disks
-            .iter()
-            .filter(|d| data.starts_with(d.mount_point()))
-            .max_by_key(|d| d.mount_point().as_os_str().len())
-            .map(|d| d.available_space());
-        let gpu = std::process::Command::new("powershell.exe")
+        let disk = fs2::available_space(&data).ok();
+        let system=PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32");
+        let drivers=["vulkan-1.dll","nvcuda.dll","amdhip64.dll","amdhip64_6.dll","amdhip64_7.dll"]
+          .iter().filter(|dll|system.join(dll).is_file()).map(|dll|dll.to_string()).collect();
+        let capabilities=[("SSE4.2",is_x86_feature_detected!("sse4.2")),("AVX",is_x86_feature_detected!("avx")),("AVX2",is_x86_feature_detected!("avx2")),("FMA",is_x86_feature_detected!("fma"))]
+            .into_iter().filter(|(_,yes)|*yes).map(|(name,_)|name.to_string()).collect();
+        let gpu = std::process::Command::new(system.join("WindowsPowerShell/v1.0/powershell.exe"))
             .creation_flags(0x08000000)
             .args([
                 "-NoProfile",
                 "-NonInteractive",
                 "-Command",
-                "(Get-CimInstance Win32_VideoController).Name -join ', '",
+                r#"$cards=Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*' -ErrorAction SilentlyContinue
+                Get-CimInstance Win32_VideoController | ForEach-Object {
+                  $name=$_.Name
+                  $mem=($cards | Where-Object DriverDesc -eq $name | Select-Object -First 1).'HardwareInformation.qwMemorySize'
+                  if($mem){"$name ($($_.AdapterCompatibility)) - $([math]::Round($mem/1GB,1)) GiB dedicated"}else{"$name ($($_.AdapterCompatibility)) - VRAM unknown"}
+                }"#,
             ])
             .output()
             .ok()
@@ -240,6 +253,7 @@ async fn hardware(state: State<'_, Studio>) -> Result<Hardware, String> {
             .is_some_and(|p| std::env::split_paths(&p).any(|dir| dir.join("ffmpeg.exe").is_file()));
         Hardware {
             gpu,
+            drivers,capabilities,
             cpu: s
                 .cpus()
                 .first()
@@ -284,6 +298,9 @@ pub fn run() {
             disconnect,
             hardware,
             moss::setup_moss,
+            moss::manage,
+            moss::discover,
+            moss::set_storage,
             moss::pause
         ])
         .run(tauri::generate_context!())
