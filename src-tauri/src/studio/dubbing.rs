@@ -719,6 +719,7 @@ pub async fn dub_preview(
 #[tauri::command]
 pub async fn dub_export(
     app: tauri::AppHandle,
+    job: Option<i64>,
     id: i64,
     target: String,
     kind: String,
@@ -732,11 +733,12 @@ pub async fn dub_export(
             "Invalid export."
         );
         translation::language(&target)?;
-        let Some(folder) = app
-            .dialog()
-            .file()
-            .set_title("Choose dubbing output folder")
-            .blocking_pick_folder()
+        let Some(folder) = agent::destination(&app, job, None, || {
+            app.dialog()
+                .file()
+                .set_title("Choose dubbing output folder")
+                .blocking_pick_folder()
+        })?
         else {
             return Ok(vec![]);
         };

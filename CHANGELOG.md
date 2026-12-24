@@ -1,5 +1,11 @@
 # Audio Agent Studio
 
+## 0.15.1 — MCP studio control
+
+- Expanded discovery from 23 to 106 tools, including Workflow Studio execution, production builds, dubbing, clip editing, media libraries, device selection, model configuration and integration exchange.
+- Added session-only automatic execution for new MCP requests, with a separate recording permission. Manual review remains the default.
+- Agent exports use workspace destinations instead of blocking desktop file dialogs.
+
 ## 0.15.0 — Integration Hub and studio navigation
 
 - Find tools by task with Ctrl+K, browse grouped navigation, search projects and filter models by use case.

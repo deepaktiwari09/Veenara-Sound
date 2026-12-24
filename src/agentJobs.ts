@@ -51,6 +51,7 @@ type Args = {
   index: number;
 };
 export type Job = {
+  mcp?: boolean;
   id: number;
   method: string;
   args: Args;
@@ -74,11 +75,16 @@ export type AgentState = {
   enabled: boolean;
   exe: string;
 };
-export const action = <T = void>(
+export const action = async <T = void>(
   action: string,
   id = 0,
   value: unknown = null,
-) => invoke<T>("agent_action", { action, id, value });
+) => {
+  const result = await invoke<T>("agent_action", { action, id, value });
+  if (action === "enable" && !value)
+    window.dispatchEvent(new Event("studio-access-disabled"));
+  return result;
+};
 export const save = (document: Timeline, revision: string | null = null) =>
   invoke("timeline_save", { document, revision });
 const decode = (bytes: ArrayBuffer) =>
@@ -273,7 +279,7 @@ async function install(model: string) {
   }
   return { model, installed: true };
 }
-export async function executeJob(job: Job) {
+export async function executeJob(job: Job, signal: AbortSignal) {
   const { method, args: a, id } = job;
   const progress: Progress = (n) => action("progress", id, n);
   await progress(1);
@@ -356,6 +362,7 @@ export async function executeJob(job: Job) {
         recipe[a.effect] = true;
       else throw Error("Unsupported effect.");
       const files = await invoke<string[]>("process_audio", {
+        job: id,
         paths: [a.path],
         recipe,
       });
@@ -388,6 +395,18 @@ export async function executeJob(job: Job) {
       await save(t);
       return { project: t.id, tracks: t.tracks };
     }
+  }
+  if (
+    ![
+      "audio.open_project",
+      "audio.export_mix",
+      "audio.add_track",
+      "audio.add_clip",
+      "audio.update_clip",
+    ].includes(method)
+  ) {
+    const { control } = await import("./studioControl");
+    return control(job, signal, progress);
   }
   const t = await invoke<Timeline>("timeline_open", {
     id: a.project,

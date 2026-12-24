@@ -16,8 +16,8 @@ import "./agent.css";
 type Session = { url: string; token: string } | null;
 const server = (action: string) => invoke<Session>("hub_server", { action });
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
-const storage = "studio.connectors.v1";
-function saved(): Plugin[] {
+export const storage = "studio.connectors.v1";
+export function saved(): Plugin[] {
   try {
     return JSON.parse(localStorage.getItem(storage) ?? "[]").map(plugin);
   } catch {
@@ -27,6 +27,11 @@ function saved(): Plugin[] {
 type Task = (job: () => Promise<string>) => void;
 function Connectors({ task }: { task: Task }) {
   const [plugins, list] = useState(saved);
+  useEffect(() => {
+    const sync = () => list(saved());
+    window.addEventListener("studio-connectors", sync);
+    return () => window.removeEventListener("studio-connectors", sync);
+  }, []);
   const [p, set] = useState(() => profile("comfy"));
   const [reply, answer] = useState("");
   const [promptId, prompt] = useState("");
@@ -273,6 +278,12 @@ export function IntegrationHub({ active }: { active: boolean }) {
   };
   useEffect(() => {
     if (active) void reload().catch((e) => say(String(e)));
+    const sync = () =>
+      void server("status")
+        .then(store)
+        .catch((e) => say(String(e)));
+    window.addEventListener("studio-rest", sync);
+    return () => window.removeEventListener("studio-rest", sync);
   }, [active]);
   const task: Task = (job) => {
     void run(async () => {

@@ -170,6 +170,7 @@ pub async fn scene_preview(
 #[tauri::command]
 pub async fn dialogue_export(
     app: tauri::AppHandle,
+    job: Option<i64>,
     clips: Vec<Clip>,
     script: Option<String>,
     mp3: bool,
@@ -181,12 +182,13 @@ pub async fn dialogue_export(
         } else {
             (format!("Scene-{scene:02}"), if mp3 { "mp3" } else { "wav" })
         };
-        let Some(dest) = app
-            .dialog()
-            .file()
-            .add_filter("Dialogue Studio", &[ext])
-            .set_file_name(format!("{name}.{ext}"))
-            .blocking_save_file()
+        let Some(dest) = agent::destination(&app, job, Some(ext), || {
+            app.dialog()
+                .file()
+                .add_filter("Dialogue Studio", &[ext])
+                .set_file_name(format!("{name}.{ext}"))
+                .blocking_save_file()
+        })?
         else {
             return Ok(None);
         };

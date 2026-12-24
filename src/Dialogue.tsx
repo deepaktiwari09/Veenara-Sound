@@ -56,6 +56,48 @@ Bhai, yahan koi hai!
 const generating = "Dialogue · Generating",
   mixing = "Dialogue · Mixing";
 const save = (document: Book) => invoke<void>("save_screenplay", { document });
+export async function generateCue(
+  c: Cue,
+  index: number,
+  cast: Book["cast"],
+): Promise<Cue> {
+  if (!c.text.trim() || (!c.sfx && !identity(c.speaker)))
+    throw Error("Give every cue a prompt or a character and dialogue.");
+  const attempt = c.attempt + 1;
+  let take: number;
+  if (c.sfx) {
+    take = await invoke<number>("generate", {
+      settings: {
+        prompt: c.text,
+        negative_prompt: "",
+        seconds: c.seconds,
+        steps: 100,
+        cfg_scale: 4,
+        seed: (123 + attempt + index * 1000) % 2147483647,
+        category: "Dialogue",
+      },
+      tags: "Dialogue Studio",
+    });
+  } else {
+    const id = cast[identity(c.speaker)];
+    const v = useVoices.getState().items.find((v) => v.id === id);
+    if (id && !v) throw Error(`Reconnect ${c.speaker} in Cast.`);
+    const delivery = direction(c.emotion, v?.profile.style);
+    const input = {
+      ...draft,
+      ...settings(v),
+      source: c.text,
+      style: delivery.style,
+      speed: Math.min(1.5, (v?.profile.speed || 1) * delivery.speed),
+    };
+    const seed = v?.profile.seed ?? characterSeed(c.speaker);
+    take = await narrate({
+      ...input,
+      lines: segments(input, (seed + attempt - 1) % 2147483647),
+    });
+  }
+  return { ...c, take, attempt, stamp: signature(c, cast) };
+}
 const clip = ({ sfx, take, gain, gap, overlay }: Cue) => ({
   sfx,
   take,
@@ -93,8 +135,6 @@ export function Dialogue({ active }: { active: boolean }) {
   const pending = current.cues.filter((c) => !available(c));
   const missing = (c: Cue) =>
     c.sfx ? !data?.moss : !data?.drama || !data.drama_runtime;
-  const voiceId = (c: Cue) => doc.cast[identity(c.speaker)] || 0;
-  const voice = (c: Cue) => items.find((v) => v.id === voiceId(c));
   const all = doc.scenes.flatMap((s) => s.cues);
   const notes: string[] = [];
   for (const name of cast) {
@@ -196,45 +236,14 @@ export function Dialogue({ active }: { active: boolean }) {
       await persist(next);
       for (const [n, c] of rows.entries()) {
         if (canceled.current) break;
-        if (!c.text.trim() || (!c.sfx && !identity(c.speaker)))
-          throw Error("Give every cue a prompt or a character and dialogue.");
-        if (!c.sfx && voiceId(c) && !voice(c))
-          throw Error(`Reconnect ${c.speaker} in Cast.`);
         say(
           `${n + 1} / ${rows.length} · ${c.sfx ? "MOSS" : c.speaker} · ${c.text.slice(0, 60)}`,
         );
-        const attempt = c.attempt + 1;
-        let take: number;
-        if (c.sfx) {
-          take = await invoke<number>("generate", {
-            settings: {
-              prompt: c.text,
-              negative_prompt: "",
-              seconds: c.seconds,
-              steps: 100,
-              cfg_scale: 4,
-              seed:
-                (123 + attempt + current.cues.indexOf(c) * 1000) % 2147483647,
-              category: "Dialogue",
-            },
-            tags: "Dialogue Studio",
-          });
-        } else {
-          const v = voice(c);
-          const delivery = direction(c.emotion, v?.profile.style);
-          const input = {
-            ...draft,
-            ...settings(v),
-            source: c.text,
-            style: delivery.style,
-            speed: Math.min(1.5, (v?.profile.speed || 1) * delivery.speed),
-          };
-          const seed = v?.profile.seed ?? characterSeed(c.speaker);
-          take = await narrate({
-            ...input,
-            lines: segments(input, (seed + attempt - 1) % 2147483647),
-          });
-        }
+        const generated = await generateCue(
+          c,
+          current.cues.indexOf(c),
+          doc.cast,
+        );
         next = {
           ...next,
           scenes: next.scenes.map((s, i) =>
@@ -243,9 +252,7 @@ export function Dialogue({ active }: { active: boolean }) {
               : {
                   ...s,
                   cues: s.cues.map((old) =>
-                    old.id === c.id
-                      ? { ...old, take, attempt, stamp: signature(c, doc.cast) }
-                      : old,
+                    old.id === c.id ? generated : old,
                   ),
                 },
           ),

@@ -633,6 +633,7 @@ fn export(doc: &Document, ext: &str) -> Result<String> {
 #[tauri::command]
 pub async fn transcript_export(
     app: tauri::AppHandle,
+    job: Option<i64>,
     id: i64,
     ext: String,
 ) -> Result<Option<PathBuf>, String> {
@@ -643,12 +644,13 @@ pub async fn transcript_export(
         );
         let doc = app.state::<Studio>().db().and_then(|db| load(&db, id))?;
         let text = export(&doc, &ext)?;
-        let Some(file) = app
-            .dialog()
-            .file()
-            .add_filter("Transcript", &[&ext])
-            .set_file_name(format!("Transcript-{id}.{ext}"))
-            .blocking_save_file()
+        let Some(file) = agent::destination(&app, job, Some(&ext), || {
+            app.dialog()
+                .file()
+                .add_filter("Transcript", &[&ext])
+                .set_file_name(format!("Transcript-{id}.{ext}"))
+                .blocking_save_file()
+        })?
         else {
             return Ok(None);
         };

@@ -576,16 +576,18 @@ fn process(
 #[tauri::command]
 pub async fn process_audio(
     app: tauri::AppHandle,
+    job: Option<i64>,
     paths: Vec<PathBuf>,
     recipe: Recipe,
 ) -> Result<Vec<PathBuf>, String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<PathBuf>> {
         recipe.filters()?;
-        let Some(dest) = app
-            .dialog()
-            .file()
-            .set_title("Choose output folder")
-            .blocking_pick_folder()
+        let Some(dest) = agent::destination(&app, job, None, || {
+            app.dialog()
+                .file()
+                .set_title("Choose output folder")
+                .blocking_pick_folder()
+        })?
         else {
             return Ok(vec![]);
         };

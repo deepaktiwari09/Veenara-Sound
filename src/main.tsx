@@ -448,7 +448,7 @@ function App() {
           </div>
         ))}
         <div className="version">
-          <span>v0.15.0</span>
+          <span>v0.15.1</span>
         </div>
       </nav>
       <div className="body">

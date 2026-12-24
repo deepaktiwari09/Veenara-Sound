@@ -532,16 +532,21 @@ pub async fn speech_preview(
         .map_err(report)
 }
 #[tauri::command]
-pub async fn speech_export(app: tauri::AppHandle, id: i64, mp3: bool) -> Result<(), String> {
+pub async fn speech_export(
+    app: tauri::AppHandle,
+    job: Option<i64>,
+    id: i64,
+    mp3: bool,
+) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<()> {
         let ext = if mp3 { "mp3" } else { "wav" };
-        if let Some(file) = app
-            .dialog()
-            .file()
-            .add_filter("Speech", &[ext])
-            .set_file_name(format!("Speech-{id}.{ext}"))
-            .blocking_save_file()
-        {
+        if let Some(file) = agent::destination(&app, job, Some(ext), || {
+            app.dialog()
+                .file()
+                .add_filter("Speech", &[ext])
+                .set_file_name(format!("Speech-{id}.{ext}"))
+                .blocking_save_file()
+        })? {
             let path = file.into_path()?;
             ensure!(
                 path.extension()

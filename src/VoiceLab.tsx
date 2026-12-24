@@ -44,7 +44,11 @@ function Audio({ blob, name }: { blob: Blob; name: string }) {
   );
 }
 
-const micKey = "voiceLab.recordingDevice";
+export const micKey = "voiceLab.recordingDevice";
+export function rememberDevice(value: string) {
+  localStorage.setItem(micKey, value);
+  window.dispatchEvent(new Event("studio-device"));
+}
 
 function useRecordingDevice() {
   const [id, choose] = useState(() => localStorage.getItem(micKey) ?? "");
@@ -72,16 +76,19 @@ function useRecordingDevice() {
   }, []);
   useEffect(() => {
     void scan();
+    const sync = () => choose(localStorage.getItem(micKey) ?? "");
+    window.addEventListener("studio-device", sync);
     navigator.mediaDevices?.addEventListener("devicechange", scan);
     return () => {
       revision.current++;
+      window.removeEventListener("studio-device", sync);
       navigator.mediaDevices?.removeEventListener("devicechange", scan);
     };
   }, [scan]);
   const missing = !!id && !inputs.some((d) => d.deviceId === id);
   function select(value: string) {
     choose(value);
-    localStorage.setItem(micKey, value);
+    rememberDevice(value);
   }
   async function open(discover = false) {
     try {

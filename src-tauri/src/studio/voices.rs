@@ -191,10 +191,14 @@ fn assign_alias(db: &Connection, id: i64, project: &str, alias: &str) -> Result<
     Ok(())
 }
 #[tauri::command]
-pub async fn voice_export(app: tauri::AppHandle, id: i64) -> Result<bool, String> {
+pub async fn voice_export(
+    app: tauri::AppHandle,
+    job: Option<i64>,
+    id: i64,
+) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move||->Result<bool>{
         let (profile,pcm)=app.state::<Studio>().db().and_then(|db|load(&db,id))?;
-        let Some(file)=app.dialog().file().add_filter("Voice Lab",&["json"]).set_file_name(format!("voice-{id}.json")).blocking_save_file() else{return Ok(false)};
+        let Some(file)=agent::destination(&app,job,Some("json"),||app.dialog().file().add_filter("Voice Lab",&["json"]).set_file_name(format!("voice-{id}.json")).blocking_save_file())? else{return Ok(false)};
         let path=file.into_path()?;
         ensure!(path.extension().is_some_and(|e|e.eq_ignore_ascii_case("json")),"Select a .json file.");
         let mut out=tempfile::NamedTempFile::new_in(path.parent().context("Invalid folder")?)?;

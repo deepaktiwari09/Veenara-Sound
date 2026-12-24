@@ -86,7 +86,10 @@ const points = (rows: Point[], min: number, max: number) =>
     (p, i) =>
       time(p.at) && number(p.value, min, max) && (!i || rows[i - 1].at <= p.at),
   );
-export function project(raw: { version: number; timeline: Timeline }) {
+export function project(
+  raw: { version: number; timeline: Timeline },
+  allowEmpty = false,
+) {
   const t = raw?.timeline;
   if (
     raw?.version !== 1 ||
@@ -96,7 +99,7 @@ export function project(raw: { version: number; timeline: Timeline }) {
     !Array.isArray(t.tracks) ||
     !number(t.tracks.length, 1, 16) ||
     !Array.isArray(t.clips) ||
-    !t.clips.length ||
+    (!allowEmpty && !t.clips.length) ||
     !Array.isArray(t.markers) ||
     !Array.isArray(t.captions)
   )

@@ -244,18 +244,20 @@ pub(super) fn write_audio(path: &Path, wav: &[u8], mp3: bool) -> Result<()> {
 #[tauri::command]
 pub async fn export_audio(
     app: tauri::AppHandle,
+    job: Option<i64>,
     id: i64,
     fx: Edits,
     mp3: bool,
 ) -> Result<Option<PathBuf>, String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Option<PathBuf>> {
         let ext = if mp3 { "mp3" } else { "wav" };
-        let Some(dest) = app
-            .dialog()
-            .file()
-            .add_filter("Audio", &[ext])
-            .set_file_name(format!("MOSS-{id}.{ext}"))
-            .blocking_save_file()
+        let Some(dest) = agent::destination(&app, job, Some(ext), || {
+            app.dialog()
+                .file()
+                .add_filter("Audio", &[ext])
+                .set_file_name(format!("MOSS-{id}.{ext}"))
+                .blocking_save_file()
+        })?
         else {
             return Ok(None);
         };

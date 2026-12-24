@@ -99,15 +99,17 @@ pub fn workflow_delete(state: State<Studio>, id: i64, revision: i64) -> Result<(
 #[tauri::command]
 pub async fn workflow_export(
     app: tauri::AppHandle,
+    job: Option<i64>,
     definition: Value,
 ) -> Result<Option<PathBuf>, String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Option<PathBuf>> {
-        let Some(file) = app
-            .dialog()
-            .file()
-            .add_filter("Workflow JSON", &["json"])
-            .set_file_name("workflow.json")
-            .blocking_save_file()
+        let Some(file) = agent::destination(&app, job, Some("json"), || {
+            app.dialog()
+                .file()
+                .add_filter("Workflow JSON", &["json"])
+                .set_file_name("workflow.json")
+                .blocking_save_file()
+        })?
         else {
             return Ok(None);
         };

@@ -76,11 +76,11 @@ export function delivery(text: string) {
     volume: /soft|quiet/i.test(text) ? -4 : /loud|bold/i.test(text) ? 2 : 0,
   };
 }
-export async function decode(blob: Blob) {
+export async function decode(blob: Blob, minimum = 3) {
   if (blob.size > 32 * 1024 * 1024) throw Error("Choose a file under 32 MiB.");
   const context = new OfflineAudioContext(1, 1, 44100);
   const audio = await context.decodeAudioData(await blob.arrayBuffer());
-  if (audio.duration > 120 || audio.duration < 3)
+  if (audio.duration > 120 || audio.duration < minimum)
     throw Error("Choose a 3–120 second recording.");
   const mix = new Float32Array(audio.length);
   for (let ch = 0; ch < audio.numberOfChannels; ch++) {

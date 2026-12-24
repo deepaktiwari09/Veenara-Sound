@@ -34,7 +34,12 @@ function template(t: Tool) {
     Object.fromEntries(
       t.inputSchema.required.map((key) => [
         key,
-        t.inputSchema.properties[key].type === "integer" ? 1 : "",
+        (
+          { integer: 1, boolean: false, object: {}, array: [] } as Record<
+            string,
+            unknown
+          >
+        )[t.inputSchema.properties[key].type] ?? "",
       ]),
     ),
   );
@@ -196,6 +201,8 @@ function Connections({
   );
 }
 export function Agent({ active }: { active: boolean }) {
+  const [automatic, allow] = useState<number | null>(null);
+  const [microphone, allowMic] = useState(false);
   const [view, switchView] = useState("Review & activity");
   const [state, set] = useState<AgentState>();
   const [method, select] = useState("audio.generate_dialogue"),
@@ -204,6 +211,44 @@ export function Agent({ active }: { active: boolean }) {
   const { run, busy, data } = useStudio();
   const queued = useQueue((s) => s.jobs.length);
   const current = useRef(0);
+  useEffect(() => {
+    const reset = () => {
+      allow(null);
+      allowMic(false);
+    };
+    window.addEventListener("studio-access-disabled", reset);
+    return () => window.removeEventListener("studio-access-disabled", reset);
+  }, []);
+  useEffect(() => {
+    if (!state?.enabled) {
+      allow(null);
+      allowMic(false);
+    }
+  }, [state?.enabled]);
+  useEffect(() => {
+    if (automatic === null || busy || queued || !data) return;
+    let disposed = false;
+    const timer = setInterval(async () => {
+      try {
+        const id = await action<number | null>(
+          "next_mcp",
+          automatic,
+          microphone,
+        );
+        if (!disposed && id && !useQueue.getState().jobs.length)
+          await approve(id);
+      } catch (e) {
+        if (!disposed) {
+          allow(null);
+          say(String(e));
+        }
+      }
+    }, 600);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+    };
+  }, [automatic, microphone, busy, queued, data]);
   const refresh = async () => set(await invoke<AgentState>("agent_state"));
   useEffect(() => {
     if (!active) return;
@@ -227,18 +272,18 @@ export function Agent({ active }: { active: boolean }) {
     await run(async () => {
       const job = await action<Job>("approve", id);
       current.current = id;
-      let stopped = false;
+      const controller = new AbortController();
       const watch = setInterval(async () => {
         try {
-          const snapshot = await invoke<AgentState>("agent_state");
+          const canceling = await action<boolean>("canceling", id);
           if (current.current !== id) return;
-          set(snapshot);
-          if (
-            !stopped &&
-            snapshot.jobs.find((j) => j.id === id)?.status === "canceling"
-          ) {
-            stopped = true;
-            if (job.method === "audio.install_model") await pause();
+          if (!controller.signal.aborted && canceling) {
+            controller.abort();
+            if (
+              job.method === "audio.install_model" ||
+              job.method.startsWith("audio.setup_")
+            )
+              await pause();
             else await cancelSpeech();
           }
         } catch (e) {
@@ -246,8 +291,8 @@ export function Agent({ active }: { active: boolean }) {
         }
       }, 500);
       try {
-        await refresh();
-        const result = await executeJob(job);
+        if (active) await refresh();
+        const result = await executeJob(job, controller.signal);
         await action("done", id, result);
         say(`Job #${id} finished.`);
       } catch (e) {
@@ -256,7 +301,7 @@ export function Agent({ active }: { active: boolean }) {
       } finally {
         clearInterval(watch);
         current.current = 0;
-        await refresh();
+        if (active) await refresh();
       }
     }, `Agent · Job #${id}`);
   }
@@ -306,10 +351,52 @@ export function Agent({ active }: { active: boolean }) {
             <label htmlFor="agent-enable">
               Allow local MCP, JSON-RPC and REST clients
             </label>
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                minHeight: 44,
+              }}
+            >
+              <input
+                type="checkbox"
+                disabled={!state.enabled}
+                checked={automatic !== null}
+                onChange={(e) => {
+                  allowMic(false);
+                  if (!e.target.checked) allow(null);
+                  else
+                    void action<number>("watermark")
+                      .then(allow)
+                      .catch((e) => say(String(e)));
+                }}
+              />
+              Automatically run new MCP jobs until Studio closes
+            </label>
+            {automatic !== null && (
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  minHeight: 44,
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={microphone}
+                  onChange={(e) => allowMic(e.target.checked)}
+                />
+                Include microphone recordings
+              </label>
+            )}
             <p>
-              Clients share external job results and cancellation access. Each
-              new audio action needs your approval here. WAVs go to{" "}
-              {data?.workspace}\Agent exports.
+              Automatic mode trusts all local MCP clients with files, model
+              runtimes, settings, connectors and deletions. REST and direct
+              JSON-RPC still require review. Clients share external job results
+              and cancellation access. WAVs go to {data?.workspace}\Agent
+              exports.
             </p>
             <details>
               <summary>OpenCode configuration</summary>
@@ -395,7 +482,7 @@ export function Agent({ active }: { active: boolean }) {
                     #{j.id} · {j.method} · {j.status}
                   </h3>
                   <small>
-                    {j.external ? "Local client" : "Studio"} ·{" "}
+                    {j.mcp ? "MCP" : j.external ? "Local client" : "Studio"} ·{" "}
                     {new Date(j.updated * 1000).toLocaleString()}
                   </small>
                   {running && (

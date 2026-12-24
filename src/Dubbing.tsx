@@ -32,7 +32,7 @@ type Version = {
   background: string;
   level: number;
 };
-type Entry = {
+export type Entry = {
   id: number;
   name: string;
   separated: boolean;

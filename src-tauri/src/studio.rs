@@ -311,6 +311,7 @@ async fn hardware(state: State<'_, Studio>) -> Result<Hardware, String> {
     .map_err(|e| e.to_string())
 }
 pub fn run() {
+    let context = tauri::generate_context!();
     if matches!(
         std::env::args_os()
             .nth(1)
@@ -318,7 +319,7 @@ pub fn run() {
             .and_then(|s| s.to_str()),
         Some("--mcp" | "--json-rpc")
     ) {
-        if let Err(e) = agent::serve() {
+        if let Err(e) = agent::serve(&context.config().identifier) {
             eprintln!("{e:#}");
             std::process::exit(1)
         }
@@ -376,6 +377,7 @@ pub fn run() {
             agent::agent_state,
             agent::agent_action,
             agent::agent_write,
+            agent::agent_media,
             agent::agent_connect,
             workflows::workflow_list,
             workflows::workflow_open,
@@ -462,7 +464,7 @@ pub fn run() {
             dubbing::dub_export,
             effects::export_audio
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("Unable to start Audio Agent Studio");
 }
 

@@ -215,19 +215,29 @@ pub fn record_clip(state: State<Studio>, request: tauri::ipc::Request<'_>) -> Re
         .map_err(report)
 }
 #[tauri::command]
-pub async fn import_clips(app: tauri::AppHandle) -> Result<Vec<i64>, String> {
+pub async fn import_clips(
+    app: tauri::AppHandle,
+    paths: Option<Vec<PathBuf>>,
+) -> Result<Vec<i64>, String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<Vec<i64>> {
-        let Some(paths) = app
-            .dialog()
-            .file()
-            .add_filter(
-                "Audio or video",
-                &[
-                    "wav", "mp3", "flac", "ogg", "m4a", "aac", "mp4", "mov", "mkv", "webm", "avi",
-                    "wma", "aiff",
-                ],
-            )
-            .blocking_pick_files()
+        let Some(paths) = paths
+            .map(|rows| {
+                rows.into_iter()
+                    .map(tauri_plugin_dialog::FilePath::Path)
+                    .collect()
+            })
+            .or_else(|| {
+                app.dialog()
+                    .file()
+                    .add_filter(
+                        "Audio or video",
+                        &[
+                            "wav", "mp3", "flac", "ogg", "m4a", "aac", "mp4", "mov", "mkv", "webm",
+                            "avi", "wma", "aiff",
+                        ],
+                    )
+                    .blocking_pick_files()
+            })
         else {
             return Ok(vec![]);
         };
@@ -522,16 +532,21 @@ pub fn clip_remove(state: State<Studio>, id: i64) -> Result<(), String> {
     }).map_err(report)
 }
 #[tauri::command]
-pub async fn clip_export(app: tauri::AppHandle, id: i64, mp3: bool) -> Result<(), String> {
+pub async fn clip_export(
+    app: tauri::AppHandle,
+    job: Option<i64>,
+    id: i64,
+    mp3: bool,
+) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || -> Result<()> {
         let ext = if mp3 { "mp3" } else { "wav" };
-        if let Some(file) = app
-            .dialog()
-            .file()
-            .add_filter("Voice", &[ext])
-            .set_file_name(format!("Voice-{id}.{ext}"))
-            .blocking_save_file()
-        {
+        if let Some(file) = agent::destination(&app, job, Some(ext), || {
+            app.dialog()
+                .file()
+                .add_filter("Voice", &[ext])
+                .set_file_name(format!("Voice-{id}.{ext}"))
+                .blocking_save_file()
+        })? {
             let path = file.into_path()?;
             ensure!(
                 path.extension()

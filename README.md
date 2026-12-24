@@ -103,7 +103,28 @@ Direct JSON-RPC example (one line per request):
 
 Replace voice IDs with those from `audio.list_voices`, or omit `cast` for seeded voices. Optional `takes` supplies one library ID per cue, in order (speech for lines, effects for SFX, `0` to generate). Approval builds a new timeline with a lane per speaker, SFX, scene markers and a snapshot. Limit: 128 cues, 16 tracks, five minutes. **Audio Editor** opens the saved timeline. Exports go to `Agent exports/Job-<id>` in the selected workspace as time-aligned 48 kHz stereo WAVs. `audio.export_mix` exports a mix by default or populated stems with `stems:true`.
 
-All 20 Studio tools return a pending job ID. `audio.list_jobs`, `audio.get_job_status` and `audio.cancel_job` operate directly. Pass `{"job":1}` with the returned ID to status or cancellation. For MCP progress notifications, supply `_meta.progressToken` in `tools/call` params and `wait` in status arguments (up to 30 seconds per call). Status includes the final result. `audio.get_system_status` lists timelines; `audio.open_project` returns track and clip IDs. Use `speech` or `effect` for `audio.add_clip` kind, milliseconds for times and 0–200 percent for clip gain.
+### Unattended MCP operation (0.15.1)
+
+Keep the desktop running. Under **Agent → Connections**, allow local clients, then select **Automatically run new MCP jobs until Studio closes**. This trusts **all** local stdio MCP clients with model runtimes, local files, project changes, deletions and loopback connectors. **Include microphone recordings** is a separate opt-in; Windows microphone permissions still apply. Closing Studio or disabling client access clears automatic mode. Older requests, REST submissions and direct `audio.*` JSON-RPC requests still need manual approval. Use MCP `tools/call` for automatic execution.
+
+`tools/list` describes 106 tools. `audio.list_jobs`, `audio.get_job_status` and `audio.cancel_job` operate directly. Other tools return a job ID. Poll `audio.get_job_status` with `{"job":1,"wait":10}` using the returned ID until `done`, `failed` or `canceled`. Read `result` before starting dependent jobs. For progress notifications supply `_meta.progressToken` in `tools/call` params and `wait` up to 30 seconds. Up to 32 jobs can wait; only one runs at a time. Cancellation is cooperative, not rollback.
+
+Start with `audio.defaults` for input examples and `audio.snapshot` for paths and settings. The following names all use the `audio.` prefix:
+
+| Task | Calls in order |
+| --- | --- |
+| Models and projects | `get_system_status`, `discover`, `connect_drama` or `setup_*`, `manage`, `save_project`, `preference` |
+| Speech and effects | `narrate` with `{"script":{"source":"Hello","speed":1.1}}`, `generate`, or `generate_batch`; then `speech_history` / `library`, `preview_media`, `speech_export` / `export_audio` |
+| Voices | `microphones`, `select_microphone`, `record_clip` or `import_clips`, `voice_save`, `convert_clips`, `clip_export`. Reference profiles require a transcript and authorization record. |
+| Audio Tools | `process_audio` with absolute `paths` and `recipe` overrides from `defaults` |
+| Subtitles and dubbing | `transcribe`, `transcript_open`, `transcript_save`, `transcript_export`; or `dub_import`, `dub_build` with `target` and `generate:true`, `dub_open`, `dub_save`, `dub_export` |
+| Dialogue | `save_screenplay`, `scene_build` (zero-based scene and optional retake index), `dialogue_export` |
+| Timeline | `create_project`, `timeline_import` or `add_clip`, `edit_clip`, `import_captions`, `timeline_open`, `timeline_save`, `export_mix`. Times use ms, gain is 0–200%. Edit the complete document for automation, markers and track changes. |
+| Workflows | `create_workflow` or `hub_csv`, `workflow_open`, `workflow_run` (resumes by default; `single:true` steps, `restart:true` resets checkpoints) |
+| Productions | `production_create`, `production_open`, `production_save`, `production_import`, `production_build`, `production_export`. Use the latest revision on save. Mark changed chapters stale and clear affected take IDs to regenerate. |
+| Integrations | `hub_export`, `hub_import`, `connectors`, `agent_connect`, `hub_server`. REST tokens stay in the desktop. |
+
+File exports that normally open a save dialog use `Agent exports/Job-<id>` inside the workspace. Production, Workflow and Integration Hub exports use their own workspace folders. Use the returned paths. Models and FFmpeg must be available for operations that need them. MCP operates on saved data; save desktop drafts before editing their documents externally.
 
 ### Local connections
 
