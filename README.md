@@ -2,6 +2,17 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Audio Editor
+
+1. Open **Audio Editor** and name the timeline. Select a track, click the ruler to position the playhead, then use **Audio** to import local recordings or music, or **Library take** to insert speech and sound effects. Six starter tracks are provided; add or rename tracks as needed (up to 16). Each timeline is limited to five minutes. Audio decoding uses WebView2; convert unsupported sources to WAV in Audio Tools.
+2. **Reference** loads a muted MP4 or WebM. **SRT / VTT** replaces the editable subtitle lane (up to 1,000 cues). The reference and subtitles follow the playhead and set the minimum mix duration. They are for monitoring and are not embedded in WAV exports.
+3. Drag clips horizontally or between tracks. Drag side edges to trim and upper handles to fade. **Snap** uses the 100 ms grid, playhead, markers and other clip boundaries. Use the scrollbar or Alt-drag empty space to pan. Arrow keys move a focused clip by 100 ms or one track; Shift+Left/Right nudges by 1 ms. **Select clip** reaches overlapping clips.
+4. **Clip** offers exact times, split at playhead, duplicate, gain and fades. **Crossfade next** moves the following clip on that lane to create the specified overlap. **Merge next** renders the pair into one clip including gaps, overlap and clip-level edits. Track controls and automation remain editable. **Track** sets starting volume and pan. **Automation** adds points at the playhead, with linear transitions between values.
+5. **Export mix** honors mute and solo. **Track → Export stem** isolates the selected track regardless of mute/solo. Both export full-length, time-aligned stereo 48 kHz PCM16 WAVs. If a render exceeds full scale, both channels are attenuated together and Studio reports the change. Leave headroom if stems need to sum to the original mix.
+6. Wait for **Autosaved** before closing. Open a saved timeline from the top menu. Undo/redo covers 50 edits in the current session. **Snapshots** stores named versions locally; restoring one is undoable. Audio and video imports (up to 160 MiB per file) are copied into SQLite. Removing a clip keeps the media for revisions. Deleting the timeline removes its snapshots and media copies, leaving source files and library takes intact.
+
+Run `node --test tests/timeline.test.mjs` with Node 24+ for timeline and WAV checks. The Rust suite covers snapshot persistence and project cleanup.
+
 ## Dialogue Studio
 
 1. Choose **Dialogue Studio → Try example**, paste a script in **Screenplay editor**, or import a UTF-8 TXT/Markdown file (up to 1 MB). **Build scenes** recognizes numbered scene headings, speaker names, optional emotions, dialogue on the same or following lines, and sound directions:

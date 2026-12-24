@@ -18,6 +18,7 @@ import {
   SlidersHorizontal,
   Captions,
   Clapperboard,
+  PanelsTopLeft,
   PanelLeft,
   Plus,
   Settings,
@@ -39,6 +40,7 @@ import { Changer } from "./Changer";
 import { AudioTools } from "./AudioTools";
 import { Transcription } from "./Transcription";
 import { Dialogue } from "./Dialogue";
+import { AudioEditor } from "./AudioEditor";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
@@ -51,6 +53,7 @@ const routes = {
   "Audio Tools": SlidersHorizontal,
   Transcription: Captions,
   "Dialogue Studio": Clapperboard,
+  "Audio Editor": PanelsTopLeft,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -267,7 +270,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.9.0</span>
+          <span>v0.10.0</span>
         </div>
       </nav>
       <div className="body">
@@ -311,12 +314,14 @@ function App() {
         <main>
           <div
             className={
-              route === "Sound Effects" ||
-              route === "Audio Tools" ||
-              route === "Transcription" ||
-              route === "Dialogue Studio"
-                ? "content effectsPage"
-                : "content"
+              route === "Audio Editor"
+                ? "content editor-page"
+                : route === "Sound Effects" ||
+                    route === "Audio Tools" ||
+                    route === "Transcription" ||
+                    route === "Dialogue Studio"
+                  ? "content effectsPage"
+                  : "content"
             }
           >
             <h1 ref={heading} tabIndex={-1}>
@@ -467,6 +472,9 @@ function App() {
             </div>
             <div hidden={route !== "Dialogue Studio"}>
               <Dialogue active={route === "Dialogue Studio"} />
+            </div>
+            <div hidden={route !== "Audio Editor"}>
+              <AudioEditor active={route === "Audio Editor"} />
             </div>
             <div hidden={route !== "Speech Studio"}>
               <Speech active={route === "Speech Studio"} />

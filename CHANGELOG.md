@@ -1,5 +1,11 @@
 # Audio Agent Studio
 
+## 0.10.0 — Audio Editor
+
+- Add a multitrack waveform timeline with clip dragging, snapping, trim, split, merge, duplicate, fades, crossfades and markers.
+- Preview synchronized reference video and editable SRT/WebVTT captions. Automate track volume and pan, audition with mute and solo, and export stereo WAV stems or a final mix.
+- Autosave timeline edits and imported media locally. Restore named snapshots and undo or redo recent edits.
+
 ## 0.9.0 — Dialogue Studio
 
 - Import, edit and save multi-scene screenplays with automatic cast detection, Voice Lab assignments and voice consistency checks.
