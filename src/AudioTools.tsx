@@ -17,7 +17,7 @@ import { useQueue } from "./queue";
 import { Slider } from "./Effects";
 import "./audioTools.css";
 
-const defaults = {
+export const defaults = {
   merge: false,
   start: 0,
   end: 0,

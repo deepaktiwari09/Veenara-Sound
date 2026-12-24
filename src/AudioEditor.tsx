@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { useStudio } from "./native";
 import {
   Play,
   Pause,
@@ -103,6 +104,14 @@ function NumberField({
 }
 export function AudioEditor({ active }: { active: boolean }) {
   const [doc, set] = useState(timeline);
+  useEffect(() => {
+    const reload = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === doc.id)
+        void task(() => open(doc.id));
+    };
+    window.addEventListener("agent-timeline", reload);
+    return () => window.removeEventListener("agent-timeline", reload);
+  }, [doc.id]);
   const [projects, projectList] = useState<Entries>([]);
   const [versions, versionList] = useState<Entries>([]);
   const [assets, assetList] = useState<Entries>([]);
@@ -153,7 +162,8 @@ export function AudioEditor({ active }: { active: boolean }) {
     : 0;
   const [fi, fo] = c ? fades(c) : [0, 0];
   const known = projects.some(([key]) => key === doc.id);
-  const disabled = busy || !active;
+  const agentBusy = useStudio((s) => s.busy.startsWith("Agent"));
+  const disabled = busy || !active || agentBusy;
   const updating = useRef(false);
   function pause() {
     const t = transport.current;

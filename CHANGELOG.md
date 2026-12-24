@@ -1,5 +1,12 @@
 # Audio Agent Studio
 
+## 0.12.0 — Agent Intelligence
+
+- Expose 22 tools over local stdio MCP and JSON-RPC, with OpenCode V2 configuration and an opt-in client queue.
+- Review jobs, track progress, cancel requests and inspect results in the Agent workspace.
+- Turn screenplays into editable Audio Editor timelines with assigned voices, effects, linked takes and WAV stems.
+- Connect local Ollama and OpenAI-compatible model servers or discover and call a local HTTP MCP server.
+
 ## 0.11.0 — Dubbing Studio
 
 - Import video, transcribe the first audio track, detect speakers and separate background audio locally.

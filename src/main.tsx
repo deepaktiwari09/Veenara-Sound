@@ -20,6 +20,7 @@ import {
   Clapperboard,
   PanelsTopLeft,
   Languages,
+  Bot,
   PanelLeft,
   Plus,
   Settings,
@@ -43,6 +44,7 @@ import { Transcription } from "./Transcription";
 import { Dialogue } from "./Dialogue";
 import { AudioEditor } from "./AudioEditor";
 import { Dubbing } from "./Dubbing";
+import { Agent } from "./Agent";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
@@ -57,6 +59,7 @@ const routes = {
   "Dialogue Studio": Clapperboard,
   "Audio Editor": PanelsTopLeft,
   "Dubbing Studio": Languages,
+  Agent: Bot,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -273,7 +276,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.11.0</span>
+          <span>v0.12.0</span>
         </div>
       </nav>
       <div className="body">
@@ -305,7 +308,9 @@ function App() {
                           ? "#Dialogue Studio"
                           : busy.startsWith("Dubbing")
                             ? "#Dubbing Studio"
-                            : "#Models"
+                            : busy.startsWith("Agent")
+                              ? "#Agent"
+                              : "#Models"
               }
             >
               {busy}
@@ -484,6 +489,9 @@ function App() {
             </div>
             <div hidden={route !== "Dubbing Studio"}>
               <Dubbing active={route === "Dubbing Studio"} />
+            </div>
+            <div hidden={route !== "Agent"}>
+              <Agent active={route === "Agent"} />
             </div>
             <div hidden={route !== "Speech Studio"}>
               <Speech active={route === "Speech Studio"} />

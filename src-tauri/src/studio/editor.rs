@@ -163,7 +163,7 @@ pub async fn timeline_media(
     .map_err(|e| e.to_string())?
     .map_err(report)
 }
-fn check_wave(bytes: &[u8]) -> Result<()> {
+pub(super) fn check_wave(bytes: &[u8]) -> Result<()> {
     if bytes.len() <= 44
         || bytes.len() > 44 + 48000 * 4 * 300
         || !(bytes.len() - 44).is_multiple_of(4)

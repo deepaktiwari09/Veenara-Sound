@@ -1,3 +1,4 @@
+mod agent;
 mod changer;
 mod dialogue;
 mod dubbing;
@@ -95,6 +96,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
     changer::init(&db)?;
     editor::init(&db)?;
     dubbing::init(&db)?;
+    agent::init(&db)?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS screenplays(id TEXT PRIMARY KEY,title TEXT NOT NULL,document TEXT NOT NULL,updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     db.execute_batch("CREATE TABLE IF NOT EXISTS transcripts(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, document TEXT NOT NULL, updated INTEGER NOT NULL DEFAULT(unixepoch()));")?;
     Ok(db)
@@ -304,6 +306,19 @@ async fn hardware(state: State<'_, Studio>) -> Result<Hardware, String> {
     .map_err(|e| e.to_string())
 }
 pub fn run() {
+    if matches!(
+        std::env::args_os()
+            .nth(1)
+            .as_deref()
+            .and_then(|s| s.to_str()),
+        Some("--mcp" | "--json-rpc")
+    ) {
+        if let Err(e) = agent::serve() {
+            eprintln!("{e:#}");
+            std::process::exit(1)
+        }
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(
@@ -351,6 +366,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             snapshot,
+            agent::agent_state,
+            agent::agent_action,
+            agent::agent_write,
+            agent::agent_connect,
             preference,
             save_project,
             disconnect,

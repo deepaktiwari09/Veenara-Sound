@@ -1,0 +1,57 @@
+.agent {
+  overflow-wrap: anywhere;
+}
+.agent .row {
+  flex-wrap: wrap;
+  margin-block: 10px;
+}
+.agent .box {
+  margin-bottom: 14px;
+}
+.agent summary {
+  cursor: pointer;
+  min-height: 26px;
+  font-weight: 600;
+}
+.agent fieldset {
+  min-width: 0;
+  padding: 0;
+  border: none;
+}
+.agent ol {
+  padding: 0;
+  list-style-position: inside;
+}
+.agent li::marker {
+  color: var(--sub);
+}
+.agent h3 {
+  display: inline;
+  font-size: 1rem;
+}
+.agent small,
+.agent progress {
+  display: block;
+  margin-block: 8px;
+}
+.agent textarea,
+.agent pre {
+  display: block;
+  width: 100%;
+  font:
+    14px/1.5 Consolas,
+    monospace;
+  margin-block: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.agent pre {
+  max-height: 320px;
+  overflow: auto;
+  border-left: 3px solid var(--line);
+  padding-left: 12px;
+  user-select: text;
+}
+.agent select {
+  max-width: 100%;
+}

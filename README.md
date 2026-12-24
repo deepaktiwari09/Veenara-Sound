@@ -2,6 +2,35 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Agent Intelligence
+
+Open **Agent** for local requests, connection settings, pending approvals and recent activity. Select a tool, inspect its input schema, edit the JSON and choose **Queue for review**. Review the arguments and select **Approve** or **Reject**. One job runs at a time. Generation uses the same local models as the desktop studios. Completed cues remain in the Audio Editor if a later cue fails. Use **Mark interrupted** for a job left running after a crash.
+
+### OpenCode and JSON-RPC
+
+Launch Studio once to initialize the database. **Agent → OpenCode configuration** shows the actual executable path. Merge the displayed server into `mcp.servers` in your OpenCode V2 configuration, or use the CLI from the repository:
+
+```powershell
+opencode mcp add studio --global -- "C:\Projects\Audio-Agent-Studio\src-tauri\target\release\audio-agent-studio.exe" --mcp
+opencode mcp list
+```
+
+The executable uses newline-delimited JSON-RPC 2.0 on stdio (`--mcp` or `--json-rpc`, 256 KiB per request). Classic MCP 2025-11-25 supports `initialize`, `ping`, `tools/list` and `tools/call`. Discovery works while access is off. Enable **Allow local MCP and JSON-RPC clients** to accept requests. All enabled local clients share the external queue, results and cancellation rights; use trusted clients only. Studio-only requests are private to the desktop. Requests and results are stored locally in SQLite. Disabling access blocks further client calls; cancel an active job separately.
+
+Direct JSON-RPC example (one line per request):
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"audio.generate_dialogue","params":{"title":"Station","screenplay":"MAYA: Are we late?\n[SFX: Station bell]\nDEV: Just in time.","cast":{"MAYA":1,"DEV":2},"stems":true}}
+```
+
+Replace voice IDs with those from `audio.list_voices`, or omit `cast` for seeded voices. Optional `takes` supplies one library ID per cue, in order (speech for lines, effects for SFX, `0` to generate). Approval builds a new timeline with a lane per speaker, SFX, scene markers and a snapshot. Limit: 128 cues, 16 tracks, five minutes. **Audio Editor** opens the saved timeline. Exports go to `Agent exports/Job-<id>` in the selected workspace as time-aligned 48 kHz stereo WAVs. `audio.export_mix` exports a mix by default or populated stems with `stems:true`.
+
+All 19 Studio tools return a pending job ID. `audio.list_jobs`, `audio.get_job_status` and `audio.cancel_job` operate directly. Pass `{"job":1}` with the returned ID to status or cancellation. For MCP progress notifications, supply `_meta.progressToken` in `tools/call` params and `wait` in status arguments (up to 30 seconds per call). Status includes the final result. `audio.get_system_status` lists timelines; `audio.open_project` returns track and clip IDs. Use `speech` or `effect` for `audio.add_clip` kind, milliseconds for times and 0–200 percent for clip gain.
+
+### Local connections
+
+**Local LLM & external MCP client** accepts HTTP on `127.0.0.1` only, without credentials, redirects or proxies. Ollama `/api/chat` and OpenAI-compatible `/v1/chat/completions` receive the instruction and tool catalog and return a proposal for review. Supply your own running server and model ID. The external MCP client discovers and calls tools on JSON-response Streamable HTTP servers using MCP 2025-11-25. **Call external tool** sends the entered arguments directly. Streaming SSE, OAuth and remote hosts are not supported.
+
 ## Dubbing Studio
 
 1. Install FFmpeg with `ffprobe.exe` alongside it on PATH. The build needs `rubberband` for timing, `libx264` and AAC for video, and `mov_text` for subtitles. Set up Whisper in **Transcription**, optionally adding Nemotron to detect speakers. Import MP4, MOV, MKV, WebM or AVI up to five minutes. Studio stores the first audio track and transcript locally. Keep the video at the same path, unchanged, for preview and MP4 export.
