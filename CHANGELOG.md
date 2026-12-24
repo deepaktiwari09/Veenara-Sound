@@ -1,5 +1,12 @@
 # Audio Agent Studio
 
+## 0.6.0 — Voice Changer
+
+- Convert existing speech with Seed-VC v2 and Voice Lab references. Connect external Q8_0 weights or download and verify a local copy.
+- Import audio or the first audio stream from video, or use the shared recording-device selector. Batch up to 16 clips of 1–30 seconds each.
+- Add input denoising, pitch shift and Actor Mode. Compare the original and converted take, reuse settings, and export WAV or MP3.
+- Store originals and converted audio separately in the existing local database.
+
 ## 0.5.1 — Recording devices
 
 - Choose a Voice Lab recording input or follow the Windows default. The app remembers your choice locally, updates the list on device changes and blocks recording when a specific saved input is unavailable.

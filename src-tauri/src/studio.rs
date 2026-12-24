@@ -1,3 +1,4 @@
+mod changer;
 mod effects;
 mod moss;
 mod speech;
@@ -38,6 +39,7 @@ struct Snapshot {
     storage: moss::Storage,
     drama: Option<String>,
     drama_runtime: Option<String>,
+    seed_model: Option<String>,
 }
 
 fn report(error: anyhow::Error) -> String {
@@ -80,6 +82,7 @@ fn database(path: &Path, workspace: &Path) -> Result<Connection> {
         [workspace.to_string_lossy()],
     )?;
     voices::init(&db)?;
+    changer::init(&db)?;
     Ok(db)
 }
 fn get(db: &Connection, key: &str) -> Result<Option<String>> {
@@ -126,6 +129,7 @@ impl Studio {
             moss,
             drama: get(&db, "drama")?,
             drama_runtime: get(&db, "drama_runtime")?,
+            seed_model: get(&db, "seed_model")?,
         })
     }
 }
@@ -354,6 +358,14 @@ pub fn run() {
             voices::voice_export,
             voices::voice_delete,
             voices::voice_alias,
+            changer::changer_state,
+            changer::setup_seed,
+            changer::import_clips,
+            changer::record_clip,
+            changer::convert_clips,
+            changer::clip_audio,
+            changer::clip_export,
+            changer::clip_remove,
             effects::export_audio
         ])
         .run(tauri::generate_context!())

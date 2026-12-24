@@ -14,6 +14,7 @@ import {
   Moon,
   Mic,
   Users,
+  AudioWaveform,
   PanelLeft,
   Plus,
   Settings,
@@ -31,6 +32,7 @@ import {
 import { Models } from "./Models";
 import { Speech } from "./Speech";
 import { VoiceLab } from "./VoiceLab";
+import { Changer } from "./Changer";
 import { Effects } from "./Effects";
 import { useQueue } from "./queue";
 import "./style.css";
@@ -39,6 +41,7 @@ const routes = {
   Home,
   "Speech Studio": Mic,
   "Voice Lab": Users,
+  "Voice Changer": AudioWaveform,
   "Sound Effects": AudioLines,
   Projects: Folder,
   Models: Boxes,
@@ -255,7 +258,7 @@ function App() {
           );
         })}
         <div className="version">
-          <span>v0.5.1</span>
+          <span>v0.6.0</span>
         </div>
       </nav>
       <div className="body">
@@ -274,7 +277,13 @@ function App() {
           {route}
           {busy && (
             <a
-              href={busy.startsWith("Narrating") ? "#Speech Studio" : "#Models"}
+              href={
+                busy.startsWith("Narrating")
+                  ? "#Speech Studio"
+                  : busy.startsWith("Voice Changer")
+                    ? "#Voice Changer"
+                    : "#Models"
+              }
             >
               {busy}
             </a>
@@ -429,6 +438,7 @@ function App() {
             )}
             {route === "Sound Effects" && <Effects />}
             {route === "Voice Lab" && <VoiceLab />}
+            {route === "Voice Changer" && <Changer />}
             <div hidden={route !== "Speech Studio"}>
               <Speech active={route === "Speech Studio"} />
             </div>

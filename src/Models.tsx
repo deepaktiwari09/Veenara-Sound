@@ -16,7 +16,6 @@ import {
 
 const roadmap = [
   ["Voice design", "Voice creation", "0.5"],
-  ["Seed-VC", "Voice conversion", "0.6"],
   ["DeepFilterNet", "Noise removal", "0.7"],
   ["Demucs", "Source separation", "0.7"],
   ["Whisper.cpp", "Transcription", "0.8"],
@@ -42,6 +41,9 @@ export function Models() {
   }, [busy]);
   if (!data) return null;
   const { storage } = data;
+  const showSeed =
+    (!installed || !!data.seed_model) &&
+    "seed-vc voice conversion q8_0".includes(query.trim().toLowerCase());
   const planned = installed
     ? []
     : roadmap.filter((row) =>
@@ -158,7 +160,15 @@ export function Models() {
           <progress aria-label={busy} max={1} value={progress || undefined} />
         </section>
       )}
-      {!results.length && !planned.length && (
+      {showSeed && (
+        <section className="box">
+          <h2>Seed-VC · Q8_0</h2>
+          <p>Voice conversion · 3.12 GB · audio.cpp 0.9.4</p>
+          <p>{data.seed_model || "Not connected"}</p>
+          <a href="#Voice Changer">Set up in Voice Changer →</a>
+        </section>
+      )}
+      {!results.length && !planned.length && !showSeed && (
         <p>No models match these filters.</p>
       )}
       {results.map(({ id, name, Icon, info }) => (

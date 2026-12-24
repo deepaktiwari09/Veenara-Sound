@@ -79,6 +79,15 @@ fn prepare(model: &Path, runtime: &Path) -> Result<tempfile::TempDir> {
         model.metadata()?.len() == 17053647360,
         "Expected the 17.05 GB Drama-3 V2 Q2_K/Q8 GGUF."
     );
+    let dir = runtime_copy(runtime)?;
+    verify(model, MODEL_HASH)?;
+    Ok(dir)
+}
+pub(super) fn runtime_copy(runtime: &Path) -> Result<tempfile::TempDir> {
+    ensure!(
+        runtime.is_absolute() && runtime.is_dir(),
+        "Select the audio.cpp 0.9.4 Windows Vulkan runtime directory."
+    );
     let dir = tempfile::tempdir()?;
     for (name, hash) in BINARIES {
         let dest = dir.path().join(name);
@@ -86,7 +95,6 @@ fn prepare(model: &Path, runtime: &Path) -> Result<tempfile::TempDir> {
             .with_context(|| format!("Check the runtime directory for {name}"))?;
         verify(&dest, hash)?;
     }
-    verify(model, MODEL_HASH)?;
     Ok(dir)
 }
 #[tauri::command]

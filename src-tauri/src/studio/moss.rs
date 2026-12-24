@@ -11,7 +11,7 @@ pub(super) use package::synthesize;
 use package::*;
 pub(super) use package::{destination, storage, Storage};
 
-type Asset = (&'static str, u64, &'static str);
+pub(super) type Asset = (&'static str, u64, &'static str);
 const BASE:&str="https://huggingface.co/ilintar/moss-soundeffect-gguf/resolve/b5556f201d6287d8cf1a18452d24f285903b82b8/";
 const RUNTIME: &str =
     "https://github.com/pwilkin/openmoss/releases/download/v0.3.0/moss-tts-vulkan-windows-x64.zip";
@@ -32,7 +32,7 @@ const FILES: [Asset; 3] = [
         "709c5c67e76c4180a38c6516cf908665fa2df6613900298a7d2c58eba5914733",
     ),
 ];
-fn verify(path: &Path, (_, size, hash): Asset) -> Result<()> {
+pub(super) fn verify(path: &Path, (_, size, hash): Asset) -> Result<()> {
     let mut file = fs::File::open(path)?;
     ensure!(
         file.metadata()?.len() == size,
@@ -67,7 +67,18 @@ pub(super) fn validate_external(root: &Path) -> Result<()> {
 }
 fn install(stage: &Path, paused: &AtomicBool, progress: impl Fn(f64)) -> Result<()> {
     prepare(stage)?;
-    let required = FILES
+    download(stage, &FILES, BASE, paused, progress)?;
+    unpack(stage)?;
+    probe_runtime(&stage.join("runtime"))
+}
+pub(super) fn download(
+    stage: &Path,
+    files: &[Asset],
+    base: &str,
+    paused: &AtomicBool,
+    progress: impl Fn(f64),
+) -> Result<()> {
+    let required = files
         .iter()
         .map(|(name, size, _)| {
             let complete = fs::metadata(stage.join(name)).is_ok_and(|m| m.len() == *size);
@@ -89,14 +100,15 @@ fn install(stage: &Path, paused: &AtomicBool, progress: impl Fn(f64)) -> Result<
         .connect_timeout(Duration::from_secs(30))
         .timeout(Duration::from_secs(14400))
         .build()?;
-    let total: u64 = FILES.iter().map(|a| a.1).sum();
+    let total: u64 = files.iter().map(|a| a.1).sum();
     let mut done = 0;
-    for asset @ (name, size, _) in FILES {
+    for &asset @ (name, size, _) in files {
         ensure!(
             !paused.load(Ordering::Relaxed),
             "Paused. Resume setup to continue."
         );
         let final_path = stage.join(name);
+        check_regular(&final_path)?;
         if final_path.is_file() && verify(&final_path, asset).is_ok() {
             done += size;
             progress(done as f64 / total as f64);
@@ -114,7 +126,7 @@ fn install(stage: &Path, paused: &AtomicBool, progress: impl Fn(f64)) -> Result<
             let url = if name == "vulkan.zip" {
                 RUNTIME.to_owned()
             } else {
-                format!("{BASE}{name}")
+                format!("{base}{name}")
             };
             let mut response = client
                 .get(url)
@@ -169,9 +181,7 @@ fn install(stage: &Path, paused: &AtomicBool, progress: impl Fn(f64)) -> Result<
         done += size;
         progress(done as f64 / total as f64);
     }
-    check_space(fs2::available_space(stage)?, 0)?;
-    unpack(stage)?;
-    probe_runtime(&stage.join("runtime"))
+    check_space(fs2::available_space(stage)?, 0)
 }
 #[tauri::command]
 pub async fn setup_moss(app: tauri::AppHandle, path: Option<PathBuf>) -> Result<(), String> {

@@ -1,0 +1,56 @@
+.vc-setup {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+}
+.vc-setup summary {
+  font-weight: 500;
+}
+.changer .composer {
+  margin-block: 16px;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 36%);
+}
+.changer .controls {
+  gap: 7px;
+}
+.changer .controls p,
+.changer .prompt p,
+.vc-preview p {
+  font-size: 13px;
+}
+.changer .controls a {
+  text-decoration: underline;
+  font-size: 13px;
+}
+.changer .vc-list {
+  max-height: 270px;
+  overflow: auto;
+}
+.changer .vc-take {
+  gap: 6px;
+  margin-block: 6px;
+}
+.changer .vc-title {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  justify-content: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.vc-title small {
+  color: var(--sub);
+}
+.vc-preview {
+  min-width: 0;
+}
+.changer .vc-preview .row {
+  justify-content: start;
+}
+@container (max-width:710px) {
+  .changer .composer,
+  .changer .fx-pair {
+    grid-template-columns: 1fr;
+  }
+}

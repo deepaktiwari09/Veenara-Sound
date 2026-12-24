@@ -2,6 +2,16 @@
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
+## Voice Changer
+
+1. Open **Voice Changer**. Import up to 16 audio or video files (1–30 seconds each, first audio stream), or record 3–30 seconds with the same input selector as Voice Lab. Studio keeps a mono 44.1 kHz PCM16 copy in SQLite. FFmpeg is required.
+2. For pitch shift (±12 semitones, requires FFmpeg with `rubberband`) or input noise reduction (`afftdn`), choose **Original**. For speech-to-speech conversion, create a Voice Lab profile with reference audio, then select it under **Target voice**. Delivery-only presets have no reference signal.
+3. Expand **Seed-VC v2**. Choose the pinned audio.cpp 0.9.4 Windows Vulkan runtime folder if not already set. Connect an existing [Seed-VC MLX Q8_0 GGUF](https://huggingface.co/audio-cpp/audio.cpp-gguf/tree/11e3c47bb075d56ca5ecce2a71efd10a912188a9/SeedVC-MLX-GGUF) or download/resume the 3.12 GB file under the app's local `seed-vc` directory. Studio verifies SHA-256 before use. See the [upstream model card and license](https://huggingface.co/Plachta/Seed-VC). Weights and runtime are separate from the installers.
+4. Check the sources to convert. **Actor Mode** favors intelligibility over similarity, preserves formants during pitch adjustment, and pads or trims to the original sample count. It cannot guarantee identical pronunciation, accent, cadence or emotion. Compare the original and result before exporting.
+5. Conversion runs one clip at a time. Cancel stops the batch and keeps finished takes. Select a result to compare A/B or save WAV/MP3. **Reuse** restores its settings and selects its source. Remove derived takes before deleting an original.
+
+Optional integration checks: set `DRAMA_FIXTURES` as below, `DRAMA_RUNTIME` to the pinned runtime directory and `SEED_MODEL` to the GGUF. Run `cargo test --release --manifest-path src-tauri/Cargo.toml changer:: -- --include-ignored`. The tests use an existing speech fixture for video extraction, pitch, denoising, duration and cancellation checks, then convert speech with Seed-VC on Vulkan (`SEED_BACKEND=cpu` to test CPU).
+
 ## Voice Lab
 
 Under **Create or import → Recording device**, choose Windows default or a specific microphone. If names are hidden, select **Allow microphone access** to list inputs without recording. The choice is remembered on this device. Reconnect a missing input or select another before recording.

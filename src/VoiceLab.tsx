@@ -112,51 +112,31 @@ function useRecordingDevice() {
   return { id, inputs, select, missing, message, open, scan, refresh };
 }
 
-function Editor({ done, copy }: { done: () => void; copy?: Voice }) {
+export function Recorder({
+  disabled,
+  recording,
+  record,
+  accept,
+  fail,
+  action,
+}: {
+  disabled: boolean;
+  recording: boolean;
+  record: (v: boolean) => void;
+  accept: (pcm: Int16Array) => Promise<void>;
+  fail: (v: string) => void;
+  action: (job: () => Promise<void>) => Promise<void>;
+}) {
   const device = useRecordingDevice();
-  const [p, set] = useState(copy?.profile ?? blank);
-  const [pcm, load] = useState<Int16Array>();
-  const [start, from] = useState(0),
-    [end, to] = useState(0);
-  const [error, fail] = useState("");
-  const [busy, lock] = useState(!!copy?.seconds);
-  const [recording, record] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const alive = useRef(false);
-  const { refresh } = useVoices();
-  function assign(samples: Int16Array) {
-    load(samples);
-    from(0);
-    to(Math.min(20, samples.length / 44100));
-  }
   useEffect(() => {
     alive.current = true;
-    if (copy?.seconds)
-      void reference(copy.id)
-        .then((b) => assign(new Int16Array(b, 44)))
-        .catch((e) => fail(String(e)))
-        .finally(() => lock(false));
     return () => {
       alive.current = false;
       recorder.current?.stream.getTracks().forEach((t) => t.stop());
     };
-  }, [copy]);
-  const cut = useMemo(
-    () => pcm?.slice(Math.round(start * 44100), Math.round(end * 44100)),
-    [pcm, start, end],
-  );
-  const clip = useMemo(() => cut && wav(cut), [cut]);
-  async function action(job: () => Promise<void>) {
-    lock(true);
-    fail("");
-    try {
-      await job();
-    } catch (e) {
-      fail(String(e));
-    } finally {
-      lock(false);
-    }
-  }
+  }, []);
   async function mic() {
     const stream = await device.open();
     if (!alive.current) {
@@ -178,8 +158,7 @@ function Editor({ done, copy }: { done: () => void; copy?: Voice }) {
         if (!alive.current) return;
         record(false);
         void action(async () => {
-          assign(await decode(new Blob(chunks, { type: r.mimeType })));
-          set((old) => ({ ...old, transcript: "", authorization: "" }));
+          await accept(await decode(new Blob(chunks, { type: r.mimeType })));
         });
       };
       r.start();
@@ -187,6 +166,102 @@ function Editor({ done, copy }: { done: () => void; copy?: Voice }) {
     } catch (e) {
       stream.getTracks().forEach((t) => t.stop());
       throw e;
+    }
+  }
+  return (
+    <>
+      <fieldset disabled={disabled || recording}>
+        <legend>Record a performance</legend>
+        <div className="row mic-row">
+          <label htmlFor="voice-mic">
+            Recording device
+            <select
+              id="voice-mic"
+              name="microphone"
+              value={device.id}
+              aria-describedby="mic-status"
+              onChange={(e) => {
+                fail("");
+                device.select(e.target.value);
+              }}
+            >
+              <option value="">Windows default</option>
+              {device.missing && (
+                <option value={device.id}>Saved input unavailable</option>
+              )}
+              {device.inputs.map((d, i) => (
+                <option key={d.deviceId} value={d.deviceId}>
+                  {d.label || `Microphone ${i + 1}`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" onClick={() => void action(device.refresh)}>
+            {device.inputs.some((d) => d.label)
+              ? "Refresh"
+              : "Allow microphone access"}
+          </button>
+          <button
+            type="button"
+            disabled={device.missing}
+            onClick={() => void action(mic)}
+          >
+            <Mic />
+            Record · 30 s max
+          </button>
+        </div>
+        <p role="status" id="mic-status">
+          {recording
+            ? `Recording · ${recorder.current?.stream.getAudioTracks()[0]?.label || "Microphone"}`
+            : device.message ||
+              (device.missing
+                ? "Reconnect your saved microphone or select another input."
+                : "")}
+        </p>
+      </fieldset>
+      {recording && (
+        <button type="button" onClick={() => recorder.current?.stop()}>
+          Stop recording
+        </button>
+      )}
+    </>
+  );
+}
+function Editor({ done, copy }: { done: () => void; copy?: Voice }) {
+  const [p, set] = useState(copy?.profile ?? blank);
+  const [pcm, load] = useState<Int16Array>();
+  const [start, from] = useState(0),
+    [end, to] = useState(0);
+  const [error, fail] = useState("");
+  const [busy, lock] = useState(!!copy?.seconds);
+  const [recording, record] = useState(false);
+  const { refresh } = useVoices();
+  function assign(samples: Int16Array) {
+    load(samples);
+    from(0);
+    to(Math.min(20, samples.length / 44100));
+  }
+  useEffect(() => {
+    if (copy?.seconds)
+      void reference(copy.id)
+        .then((b) => assign(new Int16Array(b, 44)))
+        .catch((e) => fail(String(e)))
+        .finally(() => lock(false));
+  }, [copy]);
+  const cut = useMemo(
+    () => pcm?.slice(Math.round(start * 44100), Math.round(end * 44100)),
+    [pcm, start, end],
+  );
+  const clip = useMemo(() => cut && wav(cut), [cut]);
+  async function action(job: () => Promise<void>) {
+    lock(true);
+    fail("");
+    try {
+      await job();
+    } catch (e) {
+      fail(String(e));
+    } finally {
+      lock(false);
     }
   }
   async function upload(file: File) {
@@ -284,58 +359,18 @@ function Editor({ done, copy }: { done: () => void; copy?: Voice }) {
             />
           </label>
         </div>
-        <div className="row mic-row">
-          <label htmlFor="voice-mic">
-            Recording device
-            <select
-              id="voice-mic"
-              name="microphone"
-              value={device.id}
-              aria-describedby="mic-status"
-              onChange={(e) => {
-                fail("");
-                device.select(e.target.value);
-              }}
-            >
-              <option value="">Windows default</option>
-              {device.missing && (
-                <option value={device.id}>Saved input unavailable</option>
-              )}
-              {device.inputs.map((d, i) => (
-                <option key={d.deviceId} value={d.deviceId}>
-                  {d.label || `Microphone ${i + 1}`}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button type="button" onClick={() => void action(device.refresh)}>
-            {device.inputs.some((d) => d.label)
-              ? "Refresh"
-              : "Allow microphone access"}
-          </button>
-          <button
-            type="button"
-            disabled={device.missing}
-            onClick={() => void action(mic)}
-          >
-            <Mic />
-            Record · 30 s max
-          </button>
-        </div>
-        <p role="status" id="mic-status">
-          {recording
-            ? `Recording · ${recorder.current?.stream.getAudioTracks()[0]?.label || "Microphone"}`
-            : device.message ||
-              (device.missing
-                ? "Reconnect your saved microphone or select another input."
-                : "")}
-        </p>
       </fieldset>
-      {recording && (
-        <button type="button" onClick={() => recorder.current?.stop()}>
-          Stop recording
-        </button>
-      )}
+      <Recorder
+        disabled={busy}
+        recording={recording}
+        record={record}
+        fail={fail}
+        action={action}
+        accept={async (samples) => {
+          assign(samples);
+          set((old) => ({ ...old, transcript: "", authorization: "" }));
+        }}
+      />
       <fieldset disabled={busy || recording}>
         {pcm && cut && clip && (
           <div className="sample">
