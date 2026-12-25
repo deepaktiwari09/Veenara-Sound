@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { exclusive } from "./engineQueue";
 import { useStudio } from "./native";
 import {
   Play,
@@ -487,20 +488,24 @@ export function AudioEditor({ active }: { active: boolean }) {
     pick(joined.id);
   }
   function exportWav(stem: boolean) {
-    void task(async () => {
-      say("Rendering stereo WAV…");
-      const { bytes, peak } = wav(
-        await bounce(doc, buffers.current, stem ? tr.id : undefined),
-      );
-      const path = await invoke<string | null>("timeline_export", bytes, {
-        headers: { "x-track": stem ? String(doc.tracks.indexOf(tr) + 1) : "" },
-      });
-      say(
-        path
-          ? `Saved ${path}${peak > 1 ? ` · attenuated ${(20 * Math.log10(peak)).toFixed(1)} dB to avoid clipping` : ""}`
-          : "",
-      );
-    });
+    void task(() =>
+      exclusive("Audio mix", async () => {
+        say("Rendering stereo WAV…");
+        const { bytes, peak } = wav(
+          await bounce(doc, buffers.current, stem ? tr.id : undefined),
+        );
+        const path = await invoke<string | null>("timeline_export", bytes, {
+          headers: {
+            "x-track": stem ? String(doc.tracks.indexOf(tr) + 1) : "",
+          },
+        });
+        say(
+          path
+            ? `Saved ${path}${peak > 1 ? ` · attenuated ${(20 * Math.log10(peak)).toFixed(1)} dB to avoid clipping` : ""}`
+            : "",
+        );
+      }),
+    );
   }
   const steps = tr[automation],
     base = automation === "levels" ? tr.volume : tr.pan;

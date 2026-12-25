@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { exclusive } from "./engineQueue";
 import { effect, speech, insert, save, timelineBuffers } from "./agentJobs";
 import {
   bounce,
@@ -188,7 +189,10 @@ export async function exportProduction(
       if (!rows.length) throw Error(`Empty chapter: ${c.name}`);
       for (const row of rows) {
         check();
-        const { bytes } = wav(await bounce(t, buffers, row?.id));
+        const { bytes } = await exclusive("Audio mix", async () => {
+          check();
+          return wav(await bounce(t, buffers, row?.id));
+        });
         await invoke("production_stage", bytes, {
           headers: {
             "x-chapter": String(index),

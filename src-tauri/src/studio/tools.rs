@@ -580,7 +580,7 @@ pub async fn process_audio(
     paths: Vec<PathBuf>,
     recipe: Recipe,
 ) -> Result<Vec<PathBuf>, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<PathBuf>> {
+    heavy("Audio cleanup", move || -> Result<Vec<PathBuf>> {
         recipe.filters()?;
         let Some(dest) = agent::destination(&app, job, None, || {
             app.dialog()
@@ -620,7 +620,7 @@ pub async fn tools_preview(
     start: f64,
     recipe: Option<Recipe>,
 ) -> Result<tauri::ipc::Response, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<tauri::ipc::Response> {
+    heavy("Audio cleanup", move || -> Result<tauri::ipc::Response> {
         ensure!((0.0..=86400.).contains(&start), "Invalid preview position");
         let temp = tempfile::tempdir()?;
         let (path, start) = if let Some(mut r) = recipe {

@@ -344,7 +344,7 @@ pub async fn transcribe(
     language: String,
     speakers: bool,
 ) -> Result<i64, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<i64> {
+    heavy("Whisper", move || -> Result<i64> {
         let state = app.state::<Studio>();
         let _guard = state
             .transfer
@@ -464,7 +464,7 @@ fn align(
 }
 #[tauri::command]
 pub async fn align_cue(app: tauri::AppHandle, id: i64, cue: Cue) -> Result<Vec<Word>, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<Word>> {
+    heavy("Alignment", move || -> Result<Vec<Word>> {
         let state = app.state::<Studio>();
         let _guard = state
             .transfer

@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { exclusive } from "./engineQueue";
 import { hardware, setupMoss, useStudio } from "./native";
 import { blank, saveVoice, settings, useVoices } from "./voices";
 import { draft, narrate, segments, speechPreview } from "./narration";
@@ -170,7 +171,10 @@ export async function timelineBuffers(t: Timeline, progress: Progress) {
   }
   return buffers;
 }
-export async function render(
+export function render(...args: Parameters<typeof mixTracks>) {
+  return exclusive("Audio mix", () => mixTracks(...args));
+}
+async function mixTracks(
   t: Timeline,
   id: number,
   stems: boolean,

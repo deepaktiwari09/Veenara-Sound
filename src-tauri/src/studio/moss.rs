@@ -248,7 +248,7 @@ fn updates() -> Result<String> {
 }
 #[tauri::command]
 pub async fn manage(app: tauri::AppHandle, action: String) -> Result<String, String> {
-    tauri::async_runtime::spawn_blocking(move || manage_package(&app.state::<Studio>(), &action))
+    heavy("Model setup", move || manage_package(&app.state::<Studio>(), &action))
         .await
         .map_err(|e| e.to_string())?
         .map_err(report)
@@ -359,6 +359,7 @@ pub async fn discover(folder: PathBuf) -> Result<Vec<Candidate>, String> {
 }
 #[tauri::command]
 pub fn pause(state: State<Studio>) {
+    SETUP_STOP.fetch_add(1,Ordering::Release);
     state.paused.store(true, Ordering::Relaxed)
 }
 

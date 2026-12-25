@@ -279,7 +279,7 @@ pub async fn production_finish(
     names: Vec<String>,
     preset: String,
 ) -> Result<PathBuf, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<PathBuf> {
+    heavy("Audio export", move || -> Result<PathBuf> {
         let state = app.state::<Studio>();
         let _lock = state
             .transfer

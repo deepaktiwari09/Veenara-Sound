@@ -5,3 +5,5 @@ fn main() {
 }
 
 mod studio;
+mod engine;
+mod engine_client;

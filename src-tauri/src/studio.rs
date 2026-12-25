@@ -23,6 +23,38 @@ use std::{
 };
 use tauri::{Manager, State};
 
+// Sound's existing stop controls apply to its current generation or setup,
+// including time spent waiting for another editor.
+static GENERATION_STOP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static SETUP_STOP: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+fn heavy<T: Send + 'static>(
+    engine: &'static str,
+    task: impl FnOnce() -> Result<T> + Send + 'static,
+) -> tauri::async_runtime::JoinHandle<Result<T>> {
+    let stop = if engine == "Model setup" {
+        &SETUP_STOP
+    } else {
+        &GENERATION_STOP
+    };
+    let epoch = stop.load(std::sync::atomic::Ordering::Acquire);
+    let cancelled = move || stop.load(std::sync::atomic::Ordering::Acquire) != epoch;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut ticket = crate::engine::Ticket::new(engine).map_err(anyhow::Error::msg)?;
+        ticket.wait(cancelled).map_err(anyhow::Error::msg)?;
+        let result = task();
+        ticket
+            .finish(if result.is_ok() {
+                "completed"
+            } else if cancelled() {
+                "cancelled"
+            } else {
+                "failed"
+            })
+            .map_err(anyhow::Error::msg)?;
+        result
+    })
+}
+
 struct Studio {
     db: Mutex<Connection>,
     data: PathBuf,
@@ -326,6 +358,11 @@ pub fn run() {
         return;
     }
     tauri::Builder::default()
+        .on_page_load(|view, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Started) {
+                crate::engine_client::release(view.label());
+            }
+        })
         .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_log::Builder::new()
@@ -357,6 +394,9 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                crate::engine_client::release(window.label());
+            }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let state = window.state::<Studio>();
                 if state.transfer.try_lock().is_err() {
@@ -379,6 +419,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            crate::engine_client::engine_job,
             snapshot,
             agent::agent_state,
             agent::agent_action,

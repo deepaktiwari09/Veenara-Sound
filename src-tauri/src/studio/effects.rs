@@ -76,6 +76,7 @@ pub fn annotate(
 }
 #[tauri::command]
 pub fn cancel_generation(state: State<Studio>) {
+    GENERATION_STOP.fetch_add(1,Ordering::Release);
     state.cancel.store(true, Ordering::Relaxed)
 }
 
@@ -85,7 +86,7 @@ pub async fn generate(
     settings: Settings,
     tags: String,
 ) -> Result<i64, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<i64> {
+    heavy("MOSS", move || -> Result<i64> {
         let state = app.state::<Studio>();
         let _guard = state
             .transfer
@@ -249,7 +250,7 @@ pub async fn export_audio(
     fx: Edits,
     mp3: bool,
 ) -> Result<Option<PathBuf>, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Option<PathBuf>> {
+    heavy("Audio export", move || -> Result<Option<PathBuf>> {
         let ext = if mp3 { "mp3" } else { "wav" };
         let Some(dest) = agent::destination(&app, job, Some(ext), || {
             app.dialog()

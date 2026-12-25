@@ -161,7 +161,7 @@ pub async fn translate_dialogue(
     lines: Vec<String>,
     target: String,
 ) -> Result<Vec<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<String>> {
+    heavy("HY-MT", move || -> Result<Vec<String>> {
         ensure!(
             (1..=256).contains(&lines.len()),
             "Translate 1–256 segments at a time."

@@ -408,7 +408,7 @@ pub async fn narrate(
     script: Script,
     retry: Option<Retry>,
 ) -> Result<i64, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<i64> {
+    heavy("Drama 3", move || -> Result<i64> {
         let state = app.state::<Studio>();
         let _guard = state
             .transfer
@@ -538,7 +538,7 @@ pub async fn speech_export(
     id: i64,
     mp3: bool,
 ) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<()> {
+    heavy("Audio export", move || -> Result<()> {
         let ext = if mp3 { "mp3" } else { "wav" };
         if let Some(file) = agent::destination(&app, job, Some(ext), || {
             app.dialog()

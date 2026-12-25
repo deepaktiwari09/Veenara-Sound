@@ -219,7 +219,7 @@ pub async fn import_clips(
     app: tauri::AppHandle,
     paths: Option<Vec<PathBuf>>,
 ) -> Result<Vec<i64>, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<i64>> {
+    heavy("Audio import", move || -> Result<Vec<i64>> {
         let Some(paths) = paths
             .map(|rows| {
                 rows.into_iter()
@@ -445,7 +445,7 @@ pub async fn convert_clips(
     ids: Vec<i64>,
     options: Options,
 ) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<()> {
+    heavy("Seed-VC", move || -> Result<()> {
         ensure!(
             (1..=16).contains(&ids.len())
                 && (-12..=12).contains(&options.pitch)
@@ -538,7 +538,7 @@ pub async fn clip_export(
     id: i64,
     mp3: bool,
 ) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<()> {
+    heavy("Audio export", move || -> Result<()> {
         let ext = if mp3 { "mp3" } else { "wav" };
         if let Some(file) = agent::destination(&app, job, Some(ext), || {
             app.dialog()

@@ -160,7 +160,7 @@ pub async fn scene_preview(
     app: tauri::AppHandle,
     clips: Vec<Clip>,
 ) -> Result<tauri::ipc::Response, String> {
-    tauri::async_runtime::spawn_blocking(move || {
+    heavy("Audio mix", move || {
         render(&app.state::<Studio>(), &clips).map(tauri::ipc::Response::new)
     })
     .await
@@ -176,7 +176,7 @@ pub async fn dialogue_export(
     mp3: bool,
     scene: usize,
 ) -> Result<Option<PathBuf>, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Option<PathBuf>> {
+    heavy("Audio export", move || -> Result<Option<PathBuf>> {
         let (name, ext) = if script.is_some() {
             ("Screenplay".to_string(), "txt")
         } else {

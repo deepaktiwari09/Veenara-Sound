@@ -672,6 +672,41 @@ pub async fn agent_connect(
     kind: String,
     payload: Value,
 ) -> Result<Value, String> {
+    if matches!(kind.as_str(), "ollama" | "openai" | "comfy") {
+        let engine = if kind == "comfy" {
+            "ComfyUI"
+        } else {
+            "Local LLM"
+        };
+        return heavy(engine, move || {
+            let reply = connect(&endpoint, &kind, payload)?;
+            if kind == "comfy" {
+                let id = reply["prompt_id"]
+                    .as_str()
+                    .context("Missing ComfyUI prompt ID")?;
+                let start = std::time::Instant::now();
+                loop {
+                    ensure!(
+                        start.elapsed() < Duration::from_secs(2700),
+                        "ComfyUI timed out. Check job {id}."
+                    );
+                    std::thread::sleep(Duration::from_millis(1500));
+                    let history = connect(&endpoint, "comfy-history", json!(id))?;
+                    if let Some(item) = history.get(id) {
+                        ensure!(
+                            item["status"]["status_str"] != "error",
+                            "ComfyUI job {id} failed"
+                        );
+                        break;
+                    }
+                }
+            }
+            Ok(reply)
+        })
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(report);
+    }
     tauri::async_runtime::spawn_blocking(move || connect(&endpoint, &kind, payload))
         .await
         .map_err(|e| e.to_string())?

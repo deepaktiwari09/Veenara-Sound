@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { exclusive } from "./engineQueue";
 import { save, timelineBuffers } from "./agentJobs";
 import { openTimeline } from "./productionAudio";
 import { bounce, duration, wav } from "./timeline";
@@ -28,7 +29,10 @@ export async function batch(file: File, kind: string) {
   });
   return `Saved ${items.length} inputs as Workflow Studio preset #${id} · ${definition.title}.`;
 }
-export async function handoff(
+export function handoff(...args: Parameters<typeof exportStems>) {
+  return exclusive("Audio mix", () => exportStems(...args));
+}
+async function exportStems(
   id: string,
   fps: number,
   check: () => void,

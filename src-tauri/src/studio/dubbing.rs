@@ -189,7 +189,7 @@ pub async fn dub_import(
     language: String,
     speakers: bool,
 ) -> Result<Entry, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Entry> {
+    heavy("Dubbing", move || -> Result<Entry> {
         let state = app.state::<Studio>();
         let _guard = lock(&state)?;
         let (root, runtime) = transcript::paths(&state)?;
@@ -366,7 +366,7 @@ fn background(models: &tools::Models, dir: &Path, cancel: &AtomicBool) -> Result
 }
 #[tauri::command]
 pub async fn dub_separate(app: tauri::AppHandle, id: i64) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<()> {
+    heavy("Dubbing", move || -> Result<()> {
         let state = app.state::<Studio>();
         let _guard = lock(&state)?;
         let models = tools::Models::load(&state, true, false)?;
@@ -700,7 +700,7 @@ pub async fn dub_preview(
     kind: String,
     index: Option<usize>,
 ) -> Result<tauri::ipc::Response, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<tauri::ipc::Response> {
+    heavy("Dubbing", move || -> Result<tauri::ipc::Response> {
         ensure!(
             matches!(
                 kind.as_str(),
@@ -724,7 +724,7 @@ pub async fn dub_export(
     target: String,
     kind: String,
 ) -> Result<Vec<PathBuf>, String> {
-    tauri::async_runtime::spawn_blocking(move || -> Result<Vec<PathBuf>> {
+    heavy("Dubbing", move || -> Result<Vec<PathBuf>> {
         ensure!(
             matches!(
                 kind.as_str(),
