@@ -1,4 +1,11 @@
-# Audio Agent Studio
+# Veenara Sound
+
+## 0.16.0 — Veenara Sound by OpenSchooler
+
+- Audio Agent Studio is now Veenara Sound. Windows shortcuts, window titles and the executable use the new name.
+- Existing workspace settings, database identifiers and model markers are retained. New workspaces default to `Documents\Veenara Sound` when no legacy workspace exists.
+- Update external MCP launch commands to `veenara-sound.exe --mcp`. The server keeps its existing protocol name for older clients.
+- Windows x64: choose one installer, EXE or MSI. Close the old application first and keep existing application data. Installers are unsigned; clean-machine upgrades have not been tested.
 
 ## 0.15.1 — MCP studio control
 

@@ -1,4 +1,6 @@
-# Audio Agent Studio
+# Veenara Sound by OpenSchooler
+
+Existing workspaces, model registrations and voice profiles keep their original paths. New profiles default to Documents → Veenara Sound unless a legacy Audio Agent Studio workspace exists. The MCP server retains its original machine name for older clients.
 
 Windows 11 x64 desktop application. [Scope and releases](SOW.md) · [Changelog](CHANGELOG.md)
 
@@ -87,7 +89,7 @@ Open **Agent** for local requests, connection settings, pending approvals and re
 Launch Studio once to initialize the database. **Agent → OpenCode configuration** shows the actual executable path. Merge the displayed server into `mcp.servers` in your OpenCode V2 configuration, or use the CLI from the repository:
 
 ```powershell
-opencode mcp add studio --global -- "C:\Projects\Audio-Agent-Studio\src-tauri\target\release\audio-agent-studio.exe" --mcp
+opencode mcp add studio --global -- "C:\Projects\Veenara\Veenara-Sound\src-tauri\target\release\veenara-sound.exe" --mcp
 opencode mcp list
 ```
 
@@ -242,7 +244,7 @@ Build Windows installers with `npm run tauri -- build`. Find the MSI and NSIS se
 
 ## Workspace and Model Hub
 
-- Create a project under Documents → Audio Agent Studio, or choose another existing workspace in Settings. The app creates a new folder and stores project notes, paths and preferences in `studio.sqlite` under local app data (`io.github.deepaktiwari09.audioagentstudio`). Save notes before closing. Audio preview uses a selected file for this session; it does not copy or import it.
+- Create a project under Documents → Veenara Sound, or choose another existing workspace in Settings. The app creates a new folder and stores project notes, paths and preferences in `studio.sqlite` under local app data (`io.github.deepaktiwari09.audioagentstudio`). Save notes before closing. Audio preview uses a selected file for this session; it does not copy or import it.
 - Settings → Manage models → Scan folder searches the selected tree to three levels for MOSS pairs and Drama-named GGUF candidates. Review the path and select Connect. Direct entry also works. MOSS accepts an installation root with `models/` and `runtime/` or just a directory with both [BF16 GGUF files](https://huggingface.co/ilintar/moss-soundeffect-gguf). Select the full installation for runtime tests. Drama-3 requires both the GGUF and runtime folder.
 - **Download & setup** retrieves both weights and [OpenMOSS v0.3.0 Vulkan](https://github.com/pwilkin/openmoss/releases/tag/v0.3.0) to a new `moss-v2` directory under local app data or your chosen storage folder. Allow 8 GB free. Pause and resume retain partial files. Repair reuses valid files. Disconnect forgets registration. Uninstall targets recognized files in Studio-created packages only. Older unmarked installs are treated as external.
 - **Verify** hashes both weights and, when present, the server and five DLLs. The startup check runs `--help` in an isolated temporary folder. **Test generation** is separate: it loads the verified model on localhost and saves a three-second doorbell WAV under local app data. **Check for updates** compares upstream metadata to the pinned catalog; new versions require review before installation.

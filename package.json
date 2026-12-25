@@ -1,8 +1,8 @@
 {
-  "name": "audio-agent-studio",
+  "name": "veenara-sound",
   "private": true,
   "type": "module",
-  "version": "0.15.1",
+  "version": "0.16.0",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 1420 --strictPort",
     "build": "tsc --noEmit && vite build",

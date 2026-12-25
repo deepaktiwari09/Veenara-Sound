@@ -292,7 +292,7 @@ fn rpc(db: &Connection, req: Value, out: &mut impl Write) -> Result<()> {
     let p = &req["params"];
     let result = match method {
         "initialize" => {
-            json!({"protocolVersion":PROTOCOL,"capabilities":{"tools":{}},"serverInfo":{"name":"audio-agent-studio","version":env!("CARGO_PKG_VERSION")},"instructions":"Keep Studio open. Jobs need approval unless automatic MCP execution is enabled. Poll audio.get_job_status with job and wait: 10. Use audio.defaults for example inputs."})
+            json!({"protocolVersion":PROTOCOL,"capabilities":{"tools":{}},"serverInfo":{"name":"audio-agent-studio","title":"Veenara Sound","version":env!("CARGO_PKG_VERSION")},"instructions":"Keep Studio open. Jobs need approval unless automatic MCP execution is enabled. Poll audio.get_job_status with job and wait: 10. Use audio.defaults for example inputs."})
         }
         "ping" => json!({}),
         "tools/list" => json!({"tools":catalog()}),

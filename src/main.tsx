@@ -331,7 +331,7 @@ function App() {
     return () => window.removeEventListener("hashchange", change);
   }, [dirty, route]);
   useEffect(() => {
-    document.title = `${route} | Audio Agent Studio`;
+    document.title = `${route} | Veenara Sound`;
     heading.current?.focus({ preventScroll: true });
     heading.current?.closest("main")?.scrollTo(0, 0);
     document
@@ -347,7 +347,7 @@ function App() {
   if (!data)
     return (
       <main>
-        <p role="status">{error || "Opening Audio Agent Studio…"}</p>
+        <p role="status">{error || "Opening Veenara Sound…"}</p>
         {error && <button onClick={() => void run()}>Retry</button>}
       </main>
     );
@@ -418,7 +418,7 @@ function App() {
       <nav aria-label="Studio">
         <div className="brand">
           <AudioLines />
-          <span>Audio Agent Studio</span>
+          <span>Veenara Sound</span>
         </div>
         {Object.entries(groups).map(([name, items]) => (
           <div key={name} className="nav-group">
@@ -448,7 +448,7 @@ function App() {
           </div>
         ))}
         <div className="version">
-          <span>v0.15.1</span>
+          <span>v0.16.0</span>
         </div>
       </nav>
       <div className="body">

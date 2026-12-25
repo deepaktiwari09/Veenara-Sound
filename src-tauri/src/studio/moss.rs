@@ -230,7 +230,7 @@ pub fn set_storage(state: State<Studio>, folder: PathBuf) -> Result<(), String> 
 fn updates() -> Result<String> {
     let client = reqwest::blocking::Client::builder()
         .https_only(true)
-        .user_agent("Audio-Agent-Studio/0.2")
+        .user_agent("Veenara-Sound/0.2")
         .timeout(Duration::from_secs(20))
         .build()?;
     let metadata = |url: &str| -> Result<serde_json::Value> {

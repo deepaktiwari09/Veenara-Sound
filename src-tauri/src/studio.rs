@@ -335,7 +335,13 @@ pub fn run() {
         .setup(|app| {
             let data = app.path().app_local_data_dir()?;
             fs::create_dir_all(&data)?;
-            let workspace = app.path().document_dir()?.join("Audio Agent Studio");
+            let documents = app.path().document_dir()?;
+            let legacy = documents.join("Audio Agent Studio");
+            let workspace = if legacy.is_dir() {
+                legacy
+            } else {
+                documents.join("Veenara Sound")
+            };
             fs::create_dir_all(&workspace)?;
             let db = database(&data.join("studio.sqlite"), &workspace)?;
             app.manage(production::Staging::default());
@@ -465,7 +471,7 @@ pub fn run() {
             effects::export_audio
         ])
         .run(context)
-        .expect("Unable to start Audio Agent Studio");
+        .expect("Unable to start Veenara Sound");
 }
 
 #[cfg(test)]
